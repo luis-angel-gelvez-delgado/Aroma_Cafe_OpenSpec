@@ -1,0 +1,21 @@
+schema: spec-driven
+
+context: |
+  Write all artifacts in Spanish.
+  Monorepo: backend/ (API REST) y frontend/ (SPA). Un solo openspec/ para ambos.
+  Backend: Java 21, Spring Boot 3, Maven, Spring Data JPA, MySQL. Usar jakarta.*.
+  Frontend: Angular (versión estable actual) con TypeScript, consume la API REST del backend.
+  MySQL corre con Docker Compose; credenciales en .env, nunca en el código ni en el repo.
+  Arquitectura hexagonal en el backend: dominio sin dependencias de Spring, puertos y adaptadores.
+
+rules:
+  proposal:
+    - Indicar siempre qué queda fuera del alcance
+  tasks:
+    - Cada tarea de lógica de negocio incluye su prueba (JUnit en backend, tests de Angular en frontend)
+    - La última tarea es un commit con mensaje en formato convencional (feat:, fix:, docs:, refactor:)
+
+operations:
+  apply:
+    guidance:
+      - Ejecutar las pruebas del proyecto antes de marcar una tarea como completa
