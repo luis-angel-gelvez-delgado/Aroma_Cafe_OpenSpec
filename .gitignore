@@ -1,0 +1,18 @@
+# Credenciales
+.env
+
+# Backend
+target/
+
+# Frontend
+node_modules/
+dist/
+.angular/
+
+# Editores y sistema operativo
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+*.log

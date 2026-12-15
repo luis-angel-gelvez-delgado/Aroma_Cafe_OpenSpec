@@ -1,0 +1,6 @@
+* text=auto
+
+# Los scripts de Unix fallan con finales de línea de Windows
+mvnw text eol=lf
+*.sh text eol=lf
+*.cmd text eol=crlf

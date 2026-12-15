@@ -1,0 +1,25 @@
+name: cafe-aroma-openspec
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?falta MYSQL_DATABASE, copia .env.example a .env}
+      MYSQL_USER: ${MYSQL_USER:?falta MYSQL_USER, copia .env.example a .env}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?falta MYSQL_PASSWORD, copia .env.example a .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?falta MYSQL_ROOT_PASSWORD, copia .env.example a .env}
+    ports:
+      - "127.0.0.1:${MYSQL_PORT:?falta MYSQL_PORT, copia .env.example a .env}:3306"
+    volumes:
+      - mysql-datos:/var/lib/mysql
+    healthcheck:
+      # Por TCP: durante la inicialización MySQL solo atiende por socket
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql -h 127.0.0.1 -u \"$$MYSQL_USER\" -e 'SELECT 1' \"$$MYSQL_DATABASE\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+volumes:
+  mysql-datos:

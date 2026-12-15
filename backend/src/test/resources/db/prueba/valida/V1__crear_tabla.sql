@@ -1,0 +1,1 @@
+CREATE TABLE prueba (id BIGINT PRIMARY KEY);
