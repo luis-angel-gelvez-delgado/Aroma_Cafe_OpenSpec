@@ -3,7 +3,7 @@ schema: spec-driven
 context: |
   Write all artifacts in Spanish.
   Monorepo: backend/ (API REST) y frontend/ (SPA). Un solo openspec/ para ambos.
-  Backend: Java 21, Spring Boot 3, Maven, Spring Data JPA, MySQL. Usar jakarta.*.
+  Backend: Java 21, Spring Boot 4.1, Maven, Spring Data JPA, MySQL. Usar jakarta.*.
   Frontend: Angular (versión estable actual) con TypeScript, consume la API REST del backend.
   MySQL corre con Docker Compose; credenciales en .env, nunca en el código ni en el repo.
   Arquitectura hexagonal en el backend: dominio sin dependencias de Spring, puertos y adaptadores.
