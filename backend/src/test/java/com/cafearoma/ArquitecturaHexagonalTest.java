@@ -7,7 +7,6 @@ import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import org.junit.jupiter.api.Test;
 
-/** Los paquetes empiezan vacíos, por eso las reglas admiten conjuntos vacíos. */
 class ArquitecturaHexagonalTest {
 
     private static final JavaClasses CLASES = new ClassFileImporter()
@@ -19,7 +18,6 @@ class ArquitecturaHexagonalTest {
         noClasses().that().resideInAPackage("com.cafearoma.dominio..")
                 .should().dependOnClassesThat()
                 .resideInAnyPackage("org.springframework..", "jakarta.persistence..")
-                .allowEmptyShould(true)
                 .check(CLASES);
     }
 
@@ -31,7 +29,6 @@ class ArquitecturaHexagonalTest {
                         "com.cafearoma.aplicacion..",
                         "com.cafearoma.adaptador..",
                         "com.cafearoma.configuracion..")
-                .allowEmptyShould(true)
                 .check(CLASES);
     }
 
@@ -40,7 +37,6 @@ class ArquitecturaHexagonalTest {
         noClasses().that().resideInAPackage("com.cafearoma.aplicacion..")
                 .should().dependOnClassesThat()
                 .resideInAPackage("com.cafearoma.adaptador..")
-                .allowEmptyShould(true)
                 .check(CLASES);
     }
 }

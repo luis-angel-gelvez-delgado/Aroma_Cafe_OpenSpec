@@ -66,6 +66,43 @@ cd backend
 
 Las pruebas de integración levantan su propio MySQL con Testcontainers: necesitan Docker en marcha, pero no el `.env` ni la base de datos de desarrollo. `./mvnw test` ejecuta solo las que no necesitan Docker.
 
+### API de pedidos
+
+> **Advertencia:** la API aún no tiene control de acceso. Cualquiera que llegue a ella puede registrar, cobrar o cancelar pedidos, así que no uses el sistema en la cafetería hasta que exista el inicio de sesión por estación.
+
+| Método y ruta | Cuerpo | Qué hace |
+|---|---|---|
+| `GET /api/catalogo` | | Productos, con sus tamaños, adicionales y precios |
+| `POST /api/pedidos` | `cliente`, `modalidad`, `lineas` | Registra un pedido |
+| `GET /api/pedidos?estado=EN_ESPERA` | | Lista los pedidos de uno o más estados activos, por orden de llegada |
+| `GET /api/pedidos/{id}` | | Consulta un pedido |
+| `PUT /api/pedidos/{id}` | `version`, `cliente`, `modalidad`, `lineas` | Edita un pedido en espera |
+| `POST /api/pedidos/{id}/pagar` | `version`, `valorRecibido` | Registra el pago en efectivo y calcula el cambio |
+| `POST /api/pedidos/{id}/cancelar` | `version` | Cancela un pedido en espera |
+| `POST /api/pedidos/{id}/empezar` | `version` | Empieza a preparar un pedido pagado |
+| `POST /api/pedidos/{id}/marcar-listo` | `version` | Marca como listo un pedido en preparación |
+| `POST /api/pedidos/{id}/entregar` | `version` | Entrega un pedido listo |
+
+`version` es la que trae el pedido al consultarlo. Si el pedido cambió desde entonces, la API responde 409 y hay que consultarlo de nuevo. Todos los errores incluyen un `codigo` estable y un `detail` en español.
+
+Este ejemplo registra un latte de 13000 y lo paga con 20000. En PowerShell:
+
+```powershell
+$api = "http://localhost:8080/api/pedidos"
+$pedido = Invoke-RestMethod $api -Method Post -ContentType "application/json" -Body '{"cliente": "Marta", "modalidad": "PARA_LLEVAR", "lineas": [{"productoId": 4, "tamano": "GRANDE", "adicionales": ["SHOT_EXTRA", "DESLACTOSADA"], "cantidad": 1}]}'
+Invoke-RestMethod "$api/$($pedido.id)/pagar" -Method Post -ContentType "application/json" -Body '{"version": 0, "valorRecibido": 20000}'
+```
+
+En Git Bash, macOS o Linux, donde la cabecera `Location` de la primera respuesta da la dirección del pedido:
+
+```bash
+api=http://localhost:8080
+pedido=$(curl -s -o /dev/null -w '%header{location}' -H 'Content-Type: application/json' -d '{"cliente": "Marta", "modalidad": "PARA_LLEVAR", "lineas": [{"productoId": 4, "tamano": "GRANDE", "adicionales": ["SHOT_EXTRA", "DESLACTOSADA"], "cantidad": 1}]}' $api/api/pedidos)
+curl -H 'Content-Type: application/json' -d '{"version": 0, "valorRecibido": 20000}' $api$pedido/pagar
+```
+
+El pedido queda en `PAGADO`, con un cambio de 7000.
+
 ## 3. Frontend
 
 Con el backend en marcha, instala las dependencias y arranca la aplicación:

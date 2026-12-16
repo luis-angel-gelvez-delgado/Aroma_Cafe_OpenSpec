@@ -86,6 +86,8 @@ class ArranqueIT {
                 "--spring.datasource.url=" + url,
                 "--spring.datasource.username=" + MYSQL.getUsername(),
                 "--spring.datasource.password=" + clave,
+                // Las migraciones de prueba no crean las tablas de las entidades
+                "--spring.jpa.hibernate.ddl-auto=none",
                 "--spring.flyway.locations=" + migraciones);
     }
 

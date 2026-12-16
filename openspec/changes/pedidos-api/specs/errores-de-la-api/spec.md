@@ -1,0 +1,42 @@
+# Spec Delta
+
+## Purpose
+
+Da a todos los errores de la API un formato común, para que las pantallas distingan cada caso y muestren un mensaje útil sin exponer datos internos del sistema.
+
+## ADDED Requirements
+
+### Requirement: Formato común de los errores
+Los endpoints de catálogo y pedidos SHALL responder los errores con `application/problem+json` (RFC 9457), incluyendo `status`, un `detail` en español y un `codigo` estable que identifica el caso.
+
+#### Scenario: Código de cada caso
+- **WHEN** una solicitud se rechaza
+- **THEN** la respuesta tiene el código HTTP y el `codigo` de su caso:
+
+| Caso | HTTP | `codigo` |
+|---|---|---|
+| Datos ausentes, mal formados o inválidos | 400 | `DATOS_INVALIDOS` |
+| El pedido no existe | 404 | `PEDIDO_NO_ENCONTRADO` |
+| El estado del pedido no permite la acción | 409 | `ACCION_NO_PERMITIDA` |
+| El pedido cambió desde que se consultó | 409 | `PEDIDO_MODIFICADO` |
+| El valor recibido no cubre el total | 422 | `PAGO_INSUFICIENTE` |
+| Fallo inesperado | 500 | `ERROR_INTERNO` |
+
+#### Scenario: Línea inválida
+- **WHEN** se registra un pedido cuya segunda línea es un Té Helado `PEQUENO`
+- **THEN** el `detail` indica que el problema está en la línea 2 y cuál es
+
+#### Scenario: Solicitud que no se puede leer
+- **WHEN** se envía un cuerpo que no es JSON válido, o un tamaño que no existe
+- **THEN** la API responde con código 400 y `codigo` igual a `DATOS_INVALIDOS`
+
+#### Scenario: Estado no permitido y versión desactualizada
+- **WHEN** se envía una acción con una versión desactualizada sobre un pedido cuyo estado tampoco la permite
+- **THEN** la respuesta tiene `codigo` igual a `ACCION_NO_PERMITIDA`
+
+### Requirement: Errores sin datos internos
+Las respuestas de error MUST NOT revelar trazas, consultas, nombres de clases ni datos de conexión.
+
+#### Scenario: Base de datos detenida
+- **WHEN** se consulta un pedido con la base de datos detenida
+- **THEN** la API responde con código 500, `codigo` igual a `ERROR_INTERNO` y un mensaje genérico

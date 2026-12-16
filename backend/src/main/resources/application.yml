@@ -17,6 +17,16 @@ spring:
     hibernate:
       # Solo Flyway modifica el esquema
       ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  jackson:
+    deserialization:
+      # Un pago de 13000.5 se rechaza en lugar de convertirse en 13000
+      accept-float-as-int: false
+    datatype:
+      enum:
+        # Las opciones se envían por nombre, no por posición
+        fail-on-numbers-for-enums: true
 
 management:
   endpoints:
