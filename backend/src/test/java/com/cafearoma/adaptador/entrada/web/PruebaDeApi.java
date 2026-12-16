@@ -61,9 +61,13 @@ abstract class PruebaDeApi extends PruebaDeIntegracion {
     }
 
     Respuesta enviar(String metodo, String ruta, String cuerpo) {
+        return enviar(metodo, ruta, "application/json", cuerpo);
+    }
+
+    Respuesta enviar(String metodo, String ruta, String tipo, String cuerpo) {
         HttpRequest solicitud = HttpRequest.newBuilder(URI.create("http://localhost:" + puerto + ruta))
                 .method(metodo, cuerpo == null ? BodyPublishers.noBody() : BodyPublishers.ofString(cuerpo))
-                .header("Content-Type", "application/json")
+                .header("Content-Type", tipo)
                 .build();
         try {
             HttpResponse<String> respuesta = cliente.send(solicitud, BodyHandlers.ofString());

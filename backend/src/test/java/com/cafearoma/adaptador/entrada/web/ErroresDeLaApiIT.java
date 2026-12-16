@@ -44,4 +44,10 @@ class ErroresDeLaApiIT extends PruebaDeApi {
     void unaRutaOUnMetodoQueNoExisteTieneElMismoFormato(String metodo, String ruta, int codigo) {
         rechazada(enviar(metodo, ruta, null), codigo, "SOLICITUD_NO_ADMITIDA");
     }
+
+    @Test
+    void unCuerpoQueNoEsJsonTieneElMismoFormato() {
+        rechazada(enviar("POST", "/api/pedidos", "text/plain", cuerpoDelRegistro(LATTE)),
+                415, "SOLICITUD_NO_ADMITIDA");
+    }
 }
