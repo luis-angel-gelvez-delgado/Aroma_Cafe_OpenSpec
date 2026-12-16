@@ -154,7 +154,7 @@ Ejemplo de pedido pagado:
 - **Las reglas se validan solo en el dominio**, que produce el mensaje en español. No se agrega Bean Validation, porque repetiría en los DTO reglas que el dominio necesita de todos modos.
 - **Los DTO usan tipos que admiten nulos** (`Integer`, `Long`, `List`), para distinguir un dato ausente de un 0 y detectar adicionales repetidos antes de convertirlos en conjunto.
 - **Se desactiva `ACCEPT_FLOAT_AS_INT` de Jackson.** Viene activado y convertiría en silencio un pago de 13000.5 en 13000.
-- **Un solo `@RestControllerAdvice`**, que extiende `ResponseEntityExceptionHandler`, arma los `ProblemDetail` con la propiedad `codigo`. Esa clase base conserva el 404 de las rutas inexistentes, que `EstadoDelSistemaIT` ya comprueba. Los fallos inesperados se registran en el log y devuelven un mensaje genérico.
+- **Un solo `@RestControllerAdvice`**, que extiende `ResponseEntityExceptionHandler`, arma los `ProblemDetail` con la propiedad `codigo`. Esa clase base conserva el 404 de las rutas inexistentes, que `EstadoDelSistemaIT` ya comprueba, y los 405 y 415. Los tres llevan el código `SOLICITUD_NO_ADMITIDA`, distinto de `PEDIDO_NO_ENCONTRADO`, para no confundir una ruta mal escrita con un pedido que no existe. Los fallos inesperados se registran en el log y devuelven un mensaje genérico.
 
 ### 9. Pruebas
 

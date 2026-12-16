@@ -114,7 +114,7 @@ Las pantallas de trabajo se actualizan solas cada 3 a 5 segundos.
 |---|---|---|
 | 1 | `bootstrap-monorepo` | Estructura de ambos proyectos, MySQL, Flyway y estado del sistema |
 | 2 | `pedidos-api` | Catálogo, pedidos, precios, pago y estados, solo en el backend |
-| 3 | `pantallas-caja-cocina` | Pantallas de trabajo de caja y cocina |
+| 3 | `pantallas-caja-cocina` | Pantallas de trabajo de caja y cocina. Los botones de acción se desactivan mientras la petición está en curso, para evitar el doble envío. Si la API responde 409, la pantalla recarga el pedido y avisa al usuario |
 | 4 | `autenticacion-por-estacion` | Inicio de sesión, sesión única y permisos por estación |
 | 5 | `historial-de-pedidos` | Pedidos del día, historial con filtros y "Ver detalle" |
 
