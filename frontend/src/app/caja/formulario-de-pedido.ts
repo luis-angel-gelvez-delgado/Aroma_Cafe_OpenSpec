@@ -1,6 +1,7 @@
 import {
   Component,
   ElementRef,
+  Injector,
   afterNextRender,
   computed,
   inject,
@@ -16,10 +17,12 @@ import { numeroDelPedido } from '../pedidos/formato';
 import { PedidosEnPantalla } from '../pedidos/pedidos-en-pantalla';
 import { TEXTO_DE_MODALIDAD, opcionesDeLinea } from '../pedidos/textos';
 import { DatosDelPedido, Modalidad, Pedido } from '../pedidos/tipos';
-import { LineaElegida, SeleccionDeProducto } from './seleccion-de-producto';
+import { LineaElegida, Paso, SeleccionDeProducto } from './seleccion-de-producto';
 import { SelectorDeCantidad } from './selector-de-cantidad';
 
 const LARGO_MAXIMO_DEL_CLIENTE = 100;
+/** Tiempo tras cambiar de paso en que se ignoran los toques, para que uno doble no elija en el siguiente. */
+const PAUSA_ENTRE_PASOS = 400;
 
 interface DatosDelFormulario {
   cliente: string;
@@ -27,37 +30,17 @@ interface DatosDelFormulario {
   lineas: LineaElegida[];
 }
 
-/** Registra un pedido nuevo o, si recibe uno, lo edita. */
+/** Registra por pasos un pedido nuevo o, si recibe uno, lo edita. */
 @Component({
   selector: 'app-formulario-de-pedido',
   imports: [FormField, SeleccionDeProducto, SelectorDeCantidad],
   template: `
     <section class="tarjeta pila">
       <h2 #titulo tabindex="-1">{{ encabezado() }}</h2>
-      <fieldset class="pila" [disabled]="enviando()">
-        <label class="campo">
-          Cliente
-          <input
-            autocomplete="off"
-            [formField]="formulario.cliente"
-            [attr.aria-invalid]="intentado() && formulario.cliente().invalid()"
-          />
-        </label>
-        <fieldset>
-          <legend>Modalidad</legend>
-          <div class="fila">
-            @for (modalidad of modalidades; track modalidad) {
-              <label class="opcion">
-                <input type="radio" [value]="modalidad" [formField]="formulario.modalidad" />
-                {{ textoDeModalidad[modalidad] }}
-              </label>
-            }
-          </div>
-        </fieldset>
-        <app-seleccion-de-producto (agregada)="agregar($event)" />
+      <fieldset class="cuerpo" [disabled]="enviando()">
         <div>
           <h3>Productos del pedido</h3>
-          <ol>
+          <ol #resumen class="resumen">
             @for (linea of modelo().lineas; track $index) {
               <li class="fila linea">
                 <span class="descripcion">
@@ -83,29 +66,116 @@ interface DatosDelFormulario {
             }
           </ol>
         </div>
-      </fieldset>
-      <div role="alert">
-        @if (intentado() && errores().length) {
-          <ul class="errores">
-            @for (error of errores(); track error) {
-              <li>{{ error }}</li>
+        <div class="pila paso">
+          @if (paso() === 'datos') {
+            <h3 class="titulo-del-paso" tabindex="-1">Datos del cliente</h3>
+            <label class="campo">
+              Cliente
+              <input
+                autocomplete="off"
+                [formField]="formulario.cliente"
+                [attr.aria-invalid]="intentado() && formulario.cliente().invalid()"
+              />
+            </label>
+            <fieldset>
+              <legend>Modalidad</legend>
+              <div class="fila">
+                @for (modalidad of modalidades; track modalidad) {
+                  <label class="opcion">
+                    <input type="radio" [value]="modalidad" [formField]="formulario.modalidad" />
+                    {{ textoDeModalidad[modalidad] }}
+                  </label>
+                }
+              </div>
+            </fieldset>
+            <div role="alert">
+              @if (intentado() && errores().length) {
+                <ul class="errores">
+                  @for (error of errores(); track error) {
+                    <li>{{ error }}</li>
+                  }
+                </ul>
+              }
+            </div>
+            <div class="fila">
+              <button type="button" (click)="irA('categoria')">Volver</button>
+              <button
+                type="button"
+                class="principal"
+                [disabled]="pantalla.ocupada()"
+                (click)="guardar()"
+              >
+                {{ pedido() ? 'Guardar cambios' : 'Registrar pedido' }}
+              </button>
+            </div>
+          } @else {
+            <app-seleccion-de-producto
+              [paso]="paso()"
+              (pasoChange)="irA($event)"
+              (agregada)="agregar($event)"
+            />
+            @if (paso() === 'categoria') {
+              <div class="fila">
+                <button
+                  type="button"
+                  class="principal"
+                  [disabled]="!modelo().lineas.length"
+                  (click)="irA('datos')"
+                >
+                  Continuar
+                </button>
+              </div>
             }
-          </ul>
-        }
-      </div>
-      <div class="fila">
-        <button type="button" class="principal" [disabled]="pantalla.ocupada()" (click)="guardar()">
-          {{ pedido() ? 'Guardar cambios' : 'Registrar pedido' }}
-        </button>
-        @if (pedido()) {
-          <button type="button" [disabled]="enviando()" (click)="cerrada.emit()">
-            Salir sin guardar
-          </button>
-        }
-      </div>
+          }
+          @if (pedido()) {
+            <div class="fila">
+              <button type="button" (click)="cerrada.emit()">Salir sin guardar</button>
+            </div>
+          }
+        </div>
+      </fieldset>
     </section>
   `,
   styles: `
+    :host {
+      display: block;
+      container-type: inline-size;
+    }
+
+    .cuerpo {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-items: start;
+      gap: var(--espacio);
+    }
+
+    /* Se desplaza por dentro, para no empujar el paso ni las listas */
+    .resumen {
+      max-height: 14rem;
+      overflow-y: auto;
+    }
+
+    .paso {
+      padding-top: var(--espacio);
+      border-top: 1px solid var(--borde);
+    }
+
+    @container (min-width: 800px) {
+      .cuerpo {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      }
+
+      .resumen {
+        max-height: 24rem;
+      }
+
+      .paso {
+        padding: 0 0 0 var(--espacio);
+        border-top: 0;
+        border-left: 1px solid var(--borde);
+      }
+    }
+
     legend,
     h3 {
       margin-bottom: 0.25rem;
@@ -137,7 +207,9 @@ export class FormularioDePedido {
   protected readonly pantalla = inject(PedidosEnPantalla);
   private readonly api = inject(ApiDePedidos);
   private readonly titulo = viewChild.required<ElementRef<HTMLElement>>('titulo');
-  private readonly seleccion = viewChild.required(SeleccionDeProducto);
+  private readonly resumen = viewChild.required<ElementRef<HTMLElement>>('resumen');
+  private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
 
   /** Cambia solo si hay que empezar de nuevo con los datos actuales del pedido. */
   private readonly original = linkedSignal(() => this.pedido());
@@ -168,6 +240,8 @@ export class FormularioDePedido {
       (campo) => campo.errors().map(({ message }) => message),
     ),
   );
+  protected readonly paso = signal<Paso>('categoria');
+  private ultimoCambioDePaso = -Infinity;
   protected readonly intentado = signal(false);
   protected readonly enviando = signal(false);
   protected readonly encabezado = computed(() => {
@@ -180,6 +254,17 @@ export class FormularioDePedido {
   protected readonly opciones = opcionesDeLinea;
 
   constructor() {
+    // En la fase de captura, para detener el toque antes de que llegue a cualquier control
+    this.elemento.addEventListener(
+      'click',
+      (evento) => {
+        if (performance.now() - this.ultimoCambioDePaso < PAUSA_ENTRE_PASOS) {
+          evento.preventDefault();
+          evento.stopPropagation();
+        }
+      },
+      { capture: true },
+    );
     afterNextRender(() => {
       // En tablet la edición se abre desde la lista, que está más abajo
       if (this.pedido()) {
@@ -188,8 +273,26 @@ export class FormularioDePedido {
     });
   }
 
+  protected irA(paso: Paso): void {
+    if (paso === this.paso()) {
+      return;
+    }
+    this.paso.set(paso);
+    this.ultimoCambioDePaso = performance.now();
+    afterNextRender(() => this.elemento.querySelector<HTMLElement>('.titulo-del-paso')?.focus(), {
+      injector: this.injector,
+    });
+  }
+
   protected agregar(linea: LineaElegida): void {
     this.cambiarLineas((lineas) => [...lineas, linea]);
+    afterNextRender(
+      () => {
+        const resumen = this.resumen().nativeElement;
+        resumen.scrollTop = resumen.scrollHeight;
+      },
+      { injector: this.injector },
+    );
   }
 
   protected cambiarCantidad(indice: number, cantidad: number): void {
@@ -246,6 +349,7 @@ export class FormularioDePedido {
     } else if (actual.version !== this.original()?.version) {
       this.original.set(actual);
       this.intentado.set(false);
+      this.irA('categoria');
       this.pantalla.ampliarAviso(`El formulario muestra sus datos actuales: ${indicacion}`);
     }
   }
@@ -253,7 +357,7 @@ export class FormularioDePedido {
   private vaciar(): void {
     this.modelo.set(datosDelFormulario(null));
     this.intentado.set(false);
-    this.seleccion().limpiar();
+    this.irA('categoria');
   }
 
   private cambiarLineas(cambio: (lineas: LineaElegida[]) => LineaElegida[]): void {

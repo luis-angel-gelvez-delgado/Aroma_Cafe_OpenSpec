@@ -7,7 +7,7 @@ La API ya registra, cobra y sigue los pedidos, pero solo se puede usar con solic
 ## What Changes
 
 - **Caja** (`/caja`), diseñada para PC y adaptable a tablet:
-  - Nuevo pedido a partir del catálogo, con los tamaños y adicionales válidos para cada producto.
+  - Nuevo pedido por pasos a partir del catálogo (categoría, producto, tamaño, adicionales y cantidad), con los tamaños y adicionales válidos para cada producto.
   - Pedidos en espera, con edición y cancelación.
   - Cobro con valor recibido y cambio.
   - Pedidos listos para entregar.
@@ -26,7 +26,10 @@ La API ya registra, cobra y sigue los pedidos, pero solo se puede usar con solic
 | Total antes de registrar | El formulario muestra el precio base y los recargos, pero no el total, porque el alcance fija que solo el backend calcula precios. El total aparece al registrar. |
 | Después de registrar | Se abre el cobro de ese pedido. Caja puede salir sin cobrar y el pedido queda en espera. |
 | Cambio | Se muestra al confirmar el pago, con el valor que calcula la API, y sigue visible hasta que caja lo cierra. |
-| Cambiar las opciones de una línea | Se quita la línea y se agrega otra. La cantidad sí se cambia en la misma línea. |
+| Cambiar las opciones de una línea | Se quita la línea y se agrega otra. La cantidad sí se cambia en la misma línea, en el resumen. |
+| Datos del cliente | El nombre y la modalidad se piden en un último paso, después de pulsar "Continuar". |
+| Pasos al editar | La edición usa los mismos pasos que el registro. Para corregir solo el nombre o la modalidad se pulsa "Continuar". |
+| Doble toque entre pasos | El formulario ignora los toques durante 400 ms después de cambiar de paso, para que un doble toque no elija algo en el siguiente. |
 | Confirmación | Solo se pide al cancelar un pedido. |
 | Conflicto al editar | El formulario carga los datos actuales del pedido y descarta los cambios sin guardar. |
 | Toques dobles | Los botones siguen desactivados 1 segundo después de una acción aplicada o de un conflicto (409). "Empezar" se convierte en "Listo" en el mismo lugar y la API responde en milisegundos: sin esta pausa, un doble toque marcaría como listo un pedido recién empezado, y los pedidos no retroceden. |

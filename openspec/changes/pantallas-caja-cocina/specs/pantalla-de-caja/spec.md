@@ -21,54 +21,96 @@ El frontend SHALL ofrecer la pantalla de caja en `/caja`, diseñada para PC y ut
 - **WHEN** se abre la dirección raíz de la aplicación
 - **THEN** se muestra la pantalla de caja
 
-### Requirement: Catálogo en el formulario
-El formulario SHALL mostrar los productos del catálogo agrupados por categoría, con su precio base. Al elegir un producto SHALL ofrecer solo los tamaños y adicionales que el catálogo admite para él, con el recargo de cada uno.
+### Requirement: Armado de una línea por pasos
+El formulario SHALL armar cada línea en pasos y mostrar uno solo a la vez: categoría, producto, tamaño, y adicionales con cantidad. El primer paso SHALL mostrar tres tarjetas de al menos 96 píxeles de alto: "Bebidas calientes", "Bebidas frías" y "Panadería". Elegir una categoría, un producto o un tamaño SHALL llevar al paso siguiente. Un producto sin tamaños SHALL saltarse ese paso.
 
-#### Scenario: Bebida caliente
-- **WHEN** se elige un Latte
-- **THEN** se ofrecen los tamaños pequeño, mediano y grande, y los adicionales deslactosada, shot extra y sin azúcar
-
-#### Scenario: Bebida fría
-- **WHEN** se elige un Té Helado
-- **THEN** se ofrecen los tamaños mediano y grande, y los adicionales deslactosada y shot extra
+#### Scenario: Elegir una categoría
+- **WHEN** se elige la tarjeta "Bebidas frías"
+- **THEN** se ven solo Frappé de Café y Té Helado, con su precio base
 
 #### Scenario: Panadería
 - **WHEN** se elige un Croissant
-- **THEN** no se ofrecen tamaños ni adicionales
+- **THEN** se pasa directo a la cantidad, sin ofrecer tamaños ni adicionales
+
+#### Scenario: Línea confirmada
+- **WHEN** se confirma un Latte grande con shot extra, cantidad 2
+- **THEN** la línea aparece en el resumen con esos datos y vuelven a verse las tres tarjetas
+
+#### Scenario: Doble toque
+- **WHEN** se toca dos veces seguidas una categoría, un producto o un tamaño
+- **THEN** se avanza un solo paso y no se elige nada en el siguiente
+
+### Requirement: Opciones según el catálogo
+Los productos SHALL mostrarse con su precio base. Al elegir uno, el formulario SHALL ofrecer solo los tamaños y adicionales que el catálogo admite para él, con el recargo de cada uno. El tamaño no viene preseleccionado.
+
+#### Scenario: Bebida caliente
+- **WHEN** se elige un Latte
+- **THEN** se ofrecen los tamaños pequeño, mediano y grande, y al elegir uno, los adicionales deslactosada, shot extra y sin azúcar, y la cantidad
+
+#### Scenario: Bebida fría
+- **WHEN** se elige un Té Helado
+- **THEN** se ofrecen los tamaños mediano y grande, y al elegir uno, los adicionales deslactosada y shot extra, y la cantidad
 
 #### Scenario: El catálogo no se puede cargar
 - **WHEN** falla la consulta del catálogo al abrir la pantalla
 - **THEN** se avisa del fallo con un botón para reintentar, y las listas de pedidos siguen funcionando
 
-### Requirement: Líneas del pedido
-El formulario SHALL permitir agregar una o más líneas con producto, tamaño, adicionales y una cantidad de 1 a 99, cambiar la cantidad de una línea y quitarla. El tamaño no viene preseleccionado, y una bebida sin tamaño MUST NOT poder agregarse.
+### Requirement: Volver al paso anterior
+Todos los pasos, salvo el de las tres tarjetas, SHALL tener un botón para volver al anterior. Volver MUST NOT cambiar las líneas ya agregadas.
 
-#### Scenario: Agregar una bebida
-- **WHEN** se elige un Latte grande con shot extra, cantidad 2, y se agrega
-- **THEN** el pedido muestra una línea con esos datos y el formulario queda listo para elegir otro producto
+#### Scenario: Volver desde los adicionales de una bebida
+- **WHEN** se vuelve desde los adicionales y la cantidad de una bebida
+- **THEN** se ven los tamaños, con el elegido marcado, y al elegir uno se conservan los adicionales y la cantidad
 
-#### Scenario: Bebida sin tamaño
-- **WHEN** se elige un Latte y no se indica el tamaño
-- **THEN** no se puede agregar la línea
+#### Scenario: Volver desde la cantidad en panadería
+- **WHEN** se vuelve desde la cantidad de un Croissant
+- **THEN** se ven los productos de panadería
+
+#### Scenario: Volver desde los productos
+- **WHEN** se vuelve desde los productos de una categoría
+- **THEN** se ven las tres tarjetas
+
+#### Scenario: Elegir otro producto
+- **WHEN** se vuelve a los productos y se elige otro
+- **THEN** se descartan el tamaño, los adicionales y la cantidad del anterior
+
+### Requirement: Resumen del pedido
+El formulario SHALL mostrar en todos los pasos un resumen con las líneas agregadas, al lado o arriba del paso. Cada línea SHALL mostrar producto, tamaño, adicionales y una cantidad de 1 a 99 que se puede cambiar, y SHALL poder quitarse.
+
+#### Scenario: Resumen siempre visible
+- **WHEN** el pedido tiene una línea y se pasa por cualquiera de los pasos
+- **THEN** la línea se ve en el resumen
+
+#### Scenario: Pedido sin líneas
+- **WHEN** el pedido no tiene líneas
+- **THEN** el resumen lo indica con un mensaje
 
 #### Scenario: Mismo producto con opciones distintas
 - **WHEN** se agrega un Latte pequeño y después un Latte grande
-- **THEN** el pedido muestra dos líneas, en ese orden
+- **THEN** el resumen muestra dos líneas, en ese orden
 
 #### Scenario: Límites de la cantidad
 - **WHEN** la cantidad de una línea es 1 o 99
 - **THEN** no se puede bajar de 1 ni subir de 99
 
-#### Scenario: Quitar una línea
-- **WHEN** se quita una línea del pedido
-- **THEN** las demás líneas se conservan en el mismo orden
+#### Scenario: Quitar una línea mientras se arma otra
+- **WHEN** se quita una línea del resumen mientras se arma otra
+- **THEN** las demás líneas se conservan en el mismo orden y la que se está armando no cambia
 
 ### Requirement: Registro desde la pantalla
-Caja SHALL poder registrar el pedido con el nombre del cliente, la modalidad ("Para llevar" o "Consumir en el local") y sus líneas. La modalidad no viene preseleccionada. Al registrarlo, la pantalla SHALL vaciar el formulario y abrir el cobro de ese pedido, con su número y el total calculado por la API.
+Caja SHALL poder registrar el pedido con el nombre del cliente, la modalidad ("Para llevar" o "Consumir en el local") y sus líneas. El nombre y la modalidad SHALL pedirse en un último paso, al que se llega con "Continuar" desde las tres tarjetas. La modalidad no viene preseleccionada. Al registrarlo, la pantalla SHALL vaciar el formulario, volver a las tres tarjetas y abrir el cobro de ese pedido, con su número y el total calculado por la API.
 
 #### Scenario: Pedido registrado
 - **WHEN** se registra un pedido válido
 - **THEN** el formulario queda vacío, el pedido aparece en la lista de espera y se abre su cobro con el número y el total
+
+#### Scenario: Continuar sin líneas
+- **WHEN** el pedido no tiene líneas
+- **THEN** no se puede continuar al último paso
+
+#### Scenario: Seguir agregando
+- **WHEN** se vuelve del último paso para agregar otro producto
+- **THEN** se ven las tres tarjetas, y al continuar de nuevo se conservan el nombre y la modalidad
 
 #### Scenario: Faltan datos
 - **WHEN** se intenta registrar sin nombre del cliente, con un nombre de solo espacios, sin modalidad o sin líneas
@@ -102,7 +144,7 @@ La pantalla SHALL mostrar todos los pedidos en `EN_ESPERA`, del más antiguo al 
 - **THEN** no se puede cobrar, editar ni cancelar otro desde la lista hasta guardar la edición o salir de ella
 
 ### Requirement: Edición desde la pantalla
-Caja SHALL poder editar el cliente, la modalidad y las líneas de un pedido en espera, con las mismas reglas del registro. Abrir una edición MUST NOT borrar un pedido nuevo a medio escribir, y las actualizaciones automáticas MUST NOT modificar lo que se está editando.
+Caja SHALL poder editar el cliente, la modalidad y las líneas de un pedido en espera, con los mismos pasos y reglas del registro. La edición SHALL abrirse en las tres tarjetas, con las líneas del pedido en el resumen. Abrir una edición MUST NOT borrar un pedido nuevo a medio escribir, y las actualizaciones automáticas MUST NOT modificar lo que se está editando.
 
 #### Scenario: Edición guardada
 - **WHEN** se edita un pedido en espera y se guarda
@@ -114,7 +156,7 @@ Caja SHALL poder editar el cliente, la modalidad y las líneas de un pedido en e
 
 #### Scenario: Pedido nuevo a medio escribir
 - **WHEN** hay un pedido nuevo a medio escribir, se abre la edición de otro y se cierra
-- **THEN** el pedido nuevo conserva todo lo escrito
+- **THEN** el pedido nuevo conserva todo lo escrito y el paso en que estaba
 
 #### Scenario: Conflicto al guardar un pedido que sigue en espera
 - **WHEN** la API responde 409 al guardar y el pedido recargado sigue en `EN_ESPERA`

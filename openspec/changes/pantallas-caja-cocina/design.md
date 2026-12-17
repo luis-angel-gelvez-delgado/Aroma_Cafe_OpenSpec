@@ -93,18 +93,25 @@ El bloqueo es de toda la pantalla y no por pedido. Así la pausa protege tambié
 
 Un área de trabajo muestra una de tres vistas: nuevo pedido, edición o cobro. Las listas están siempre a la vista, al lado en PC y debajo en tablet.
 
-- **El nuevo pedido se oculta con `hidden`, sin destruirse**, al abrir una edición o un cobro. Así conserva lo escrito.
-- **La edición usa el mismo componente de formulario en otra instancia**, con una copia del pedido. El cobro también trabaja sobre una copia. Las actualizaciones automáticas no los tocan, y si el pedido cambió, la versión de la copia provoca el 409.
+- **El nuevo pedido se oculta con `hidden`, sin destruirse**, al abrir una edición o un cobro. Así conserva lo escrito y el paso en que estaba.
+- **La edición usa el mismo componente de formulario en otra instancia**, con una copia del pedido. El cobro también trabaja sobre una copia. Las actualizaciones automáticas no los tocan, y si el pedido cambió, la versión de la copia provoca el 409. Tras un conflicto, si sigue en espera, la edición vuelve a las tarjetas con los datos actuales.
 - **La cancelación se confirma en la misma tarjeta**, con "Sí, cancelar" y "No".
 
 *Alternativa:* ventanas modales con `<dialog>`. Taparían los pedidos listos para entregar, y jsdom no permite probarlas sin simular el elemento.
 
-### 7. Formulario de pedido
+### 7. Formulario de pedido por pasos
 
 - Los datos de cliente, modalidad y líneas viven en un formulario con signals. La línea que se está armando (producto, tamaño, adicionales y cantidad) es un estado aparte hasta que se agrega.
+- El paso actual es un signal (`categoria`, `producto`, `tamano`, `opciones` o `datos`), no una ruta. Con rutas, el botón "Atrás" del navegador y el pedido oculto complicarían conservar lo escrito.
+- Saltarse el tamaño depende de que el producto no tenga tamaños en el catálogo, no de que sea de panadería.
+- **Tras cambiar de paso, el formulario ignora los toques durante 400 ms.** Sin esta pausa, un doble toque en "Latte" elegiría también un tamaño, y uno en "Continuar" podría registrar el pedido.
+- El título de cada paso recibe el foco al llegar a él, para los lectores de pantalla.
+- El resumen va al lado del paso si el área de trabajo mide 800 píxeles o más, y arriba si mide menos. Tiene una altura máxima con desplazamiento propio, para no empujar las tarjetas ni las listas, y al agregar una línea se desplaza hasta ella.
 - Tamaños, adicionales y recargos salen del catálogo, sin reglas por categoría en el frontend. Solo se escriben allí los textos en español de cada código, como `PEQUENO` → "Pequeño".
 - Las líneas aparecen numeradas, porque los errores de la API dicen "Línea 2: …".
 - No se calcula ningún precio. El total y el cambio son siempre los que devuelve la API.
+
+*Alternativa:* todo en una sola pantalla, como se hizo primero. Muestra demasiadas opciones a la vez.
 
 *Alternativa:* mostrar un total estimado. Es cómodo para caja, pero duplica la regla de precios y podría mostrar un valor distinto del cobrado.
 

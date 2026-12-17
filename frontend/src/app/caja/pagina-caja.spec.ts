@@ -109,6 +109,9 @@ describe('PaginaCaja', () => {
     });
 
     it('conserva un pedido nuevo a medio escribir', async () => {
+      for (const paso of ['Panadería', 'Croissant', 'Agregar al pedido', 'Continuar']) {
+        await pantalla.avanzarPaso(paso);
+      }
       await pantalla.escribir('Cliente', 'Marta');
       await pantalla.marcar('Para llevar');
       await pantalla.pulsar('Entregar', tarjeta(1));

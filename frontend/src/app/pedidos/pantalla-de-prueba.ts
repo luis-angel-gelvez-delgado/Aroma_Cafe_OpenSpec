@@ -17,8 +17,12 @@ import { EstadoPedido, Pedido } from './tipos';
 /** Abre una pantalla por su ruta, con un reloj simulado, y la maneja como lo haría el usuario. */
 export class PantallaDePrueba {
   readonly http = TestBed.inject(HttpTestingController);
+  private adelanto = 0;
 
-  private constructor(private readonly harness: RouterTestingHarness) {}
+  private constructor(private readonly harness: RouterTestingHarness) {
+    const ahora = performance.now.bind(performance);
+    vi.spyOn(performance, 'now').mockImplementation(() => ahora() + this.adelanto);
+  }
 
   static async abrir(ruta: string): Promise<PantallaDePrueba> {
     vi.useFakeTimers({ now: new Date(HOY) });
@@ -32,6 +36,7 @@ export class PantallaDePrueba {
   cerrar(): void {
     this.http.verify();
     this.harness.fixture.destroy();
+    vi.restoreAllMocks();
     vi.useRealTimers();
   }
 
@@ -106,6 +111,22 @@ export class PantallaDePrueba {
   async pulsar(nombre: string, en: Element = this.raiz): Promise<void> {
     this.boton(nombre, en).click();
     await this.avanzar();
+  }
+
+  /**
+   * Pulsa el botón que empieza por ese texto y deja pasar la pausa entre pasos, sin adelantar los
+   * temporizadores de las consultas automáticas.
+   */
+  async avanzarPaso(nombre: string, en: Element = this.raiz): Promise<void> {
+    const boton = [...en.querySelectorAll('button')].find(
+      (opcion) => textoDe(opcion).startsWith(nombre) && !opcion.closest('[hidden]'),
+    );
+    if (!boton) {
+      throw new Error(`No hay un botón "${nombre}"`);
+    }
+    boton.click();
+    await this.avanzar();
+    this.adelanto += 400;
   }
 
   /** Control visible cuya etiqueta empieza por ese texto. */

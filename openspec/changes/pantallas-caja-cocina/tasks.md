@@ -46,3 +46,11 @@ Los comandos `npm` se ejecutan desde `frontend/`. `npm test -- --watch=false` co
 ## 8. Pausa tras un conflicto
 
 - [x] 8.1 Extender la pausa de 1 segundo a las acciones que terminan en 409 (decisión 4). Verificar con pruebas que los botones se liberan 1 segundo después de la recarga, se haya podido recargar o no, que un doble toque en "Empezar" con un 409 no marca el pedido como listo, y que los demás fallos siguen liberándolos de inmediato.
+
+## 9. Pedido por pasos
+
+- [x] 9.1 Convertir la selección de producto en pasos, con el botón para volver y la pausa contra dobles toques (decisión 7). Verificar con pruebas los escenarios de "Armado de una línea por pasos", "Opciones según el catálogo" y "Volver al paso anterior".
+- [x] 9.2 Mostrar el resumen en todos los pasos y pedir cliente y modalidad en el último. Verificar con pruebas los escenarios de "Resumen del pedido" y "Registro desde la pantalla", incluido que se conserva lo escrito tras un 400 y tras un registro sin respuesta.
+- [x] 9.3 Adaptar la edición a los pasos. Verificar con pruebas los escenarios de "Edición desde la pantalla", incluidos los dos conflictos y el paso conservado del pedido nuevo.
+- [x] 9.4 Ajustar el diseño. Verificar en el navegador, a 1366×768, 1024×768 y 768×1024, que no hay desplazamiento horizontal, que las tarjetas miden al menos 96 píxeles de alto y que el resumen se ve en todos los pasos, también con 10 líneas.
+- [x] 9.5 Registrar, editar y cobrar un pedido desde el navegador contra el backend real. Ejecutar las pruebas, el build y, desde la raíz, `openspec validate pantallas-caja-cocina --strict`, y hacer el commit. Verificar que todo termina sin errores.
