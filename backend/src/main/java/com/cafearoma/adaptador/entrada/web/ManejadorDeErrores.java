@@ -11,6 +11,11 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AuthenticationServiceException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -32,6 +37,29 @@ class ManejadorDeErrores extends ResponseEntityExceptionHandler {
             case PagoInsuficienteException e -> CodigoDeError.PAGO_INSUFICIENTE;
         };
         return responder(error, codigo, error.getMessage(), new HttpHeaders(), solicitud);
+    }
+
+    /** Falta de sesión o inicio de sesión fallido. Lo envía {@link ConfiguracionDeSeguridad}. */
+    @ExceptionHandler
+    ResponseEntity<Object> sinSesion(AuthenticationException error, WebRequest solicitud) {
+        return switch (error) {
+            case AuthenticationServiceException e -> falloInterno(e, new HttpHeaders(), solicitud);
+            case BadCredentialsException e -> responder(e, CodigoDeError.CREDENCIALES_INVALIDAS,
+                    "La estación o la contraseña no son correctas", new HttpHeaders(), solicitud);
+            default -> responder(error, CodigoDeError.SESION_REQUERIDA,
+                    "Inicia sesión para continuar", new HttpHeaders(), solicitud);
+        };
+    }
+
+    @ExceptionHandler
+    ResponseEntity<Object> accesoRechazado(AccessDeniedException error, WebRequest solicitud) {
+        if (error instanceof CsrfException) {
+            return responder(error, CodigoDeError.SOLICITUD_NO_VERIFICADA,
+                    "No se pudo verificar el origen de la solicitud. Recarga la página e inténtalo de nuevo",
+                    new HttpHeaders(), solicitud);
+        }
+        return responder(error, CodigoDeError.PERMISO_DENEGADO,
+                "Tu estación no tiene permiso para hacer esta acción", new HttpHeaders(), solicitud);
     }
 
     @ExceptionHandler

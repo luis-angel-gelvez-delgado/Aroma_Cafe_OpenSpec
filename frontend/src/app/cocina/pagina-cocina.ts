@@ -1,15 +1,16 @@
 import { Component, inject } from '@angular/core';
 import { Avisos } from '../pedidos/avisos';
 import { PedidosEnPantalla, proveerPedidosEnPantalla } from '../pedidos/pedidos-en-pantalla';
+import { Encabezado } from '../sesion/encabezado';
 import { TarjetaDeCocina } from './tarjeta-de-cocina';
 
 @Component({
   selector: 'app-pagina-cocina',
-  imports: [Avisos, TarjetaDeCocina],
+  imports: [Avisos, Encabezado, TarjetaDeCocina],
   providers: [proveerPedidosEnPantalla('PAGADO', 'EN_PREPARACION')],
   template: `
     <main>
-      <h1>Cocina</h1>
+      <app-encabezado titulo="Cocina" />
       <app-avisos />
       @if (!pantalla.cargado()) {
         <p>Cargando pedidos…</p>
@@ -27,10 +28,6 @@ import { TarjetaDeCocina } from './tarjeta-de-cocina';
   styles: `
     main {
       padding: var(--espacio);
-    }
-
-    h1 {
-      margin-bottom: var(--espacio);
     }
 
     ol {

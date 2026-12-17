@@ -1,14 +1,14 @@
-import { provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
   TestRequest,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { vi } from 'vitest';
-import { routes } from '../app.routes';
+import { appConfig } from '../app.config';
+import { Estacion } from '../sesion/sesion';
 import { HOY } from './pruebas';
 import { EstadoPedido, Pedido } from './tipos';
 
@@ -24,12 +24,35 @@ export class PantallaDePrueba {
     vi.spyOn(performance, 'now').mockImplementation(() => ahora() + this.adelanto);
   }
 
-  static async abrir(ruta: string): Promise<PantallaDePrueba> {
+  /** Con la sesión de la estación a la que pertenece la ruta, salvo que se indique otra. */
+  static async abrir(
+    ruta: string,
+    sesion: Estacion | null = ruta === '/cocina' ? 'COCINA' : 'CAJA',
+  ): Promise<PantallaDePrueba> {
     vi.useFakeTimers({ now: new Date(HOY) });
     TestBed.configureTestingModule({
-      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+      providers: [...appConfig.providers, provideHttpClientTesting()],
     });
-    return new PantallaDePrueba(await RouterTestingHarness.create(ruta));
+    const pantalla = new PantallaDePrueba(await RouterTestingHarness.create());
+    await pantalla.navegar(ruta, (solicitud) => solicitud.flush({ estacion: sesion }));
+    return pantalla;
+  }
+
+  /** Navega y responde con `responder` cada consulta de la sesión que hagan las guardas. */
+  async navegar(ruta: string, responder: (solicitud: TestRequest) => unknown): Promise<void> {
+    const navegacion = { terminada: false };
+    void TestBed.inject(Router)
+      .navigateByUrl(ruta)
+      .finally(() => (navegacion.terminada = true));
+    while (!navegacion.terminada) {
+      this.http.match({ method: 'GET', url: '/api/sesion' }).forEach(responder);
+      await this.avanzar();
+    }
+    await this.avanzar();
+  }
+
+  get ruta(): string {
+    return TestBed.inject(Router).url;
   }
 
   /** Va en el `afterEach`: comprueba que no queden solicitudes sin revisar. */

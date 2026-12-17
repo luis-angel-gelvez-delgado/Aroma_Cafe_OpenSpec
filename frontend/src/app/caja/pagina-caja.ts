@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Avisos } from '../pedidos/avisos';
 import { PedidosEnPantalla, proveerPedidosEnPantalla } from '../pedidos/pedidos-en-pantalla';
 import { Pedido } from '../pedidos/tipos';
+import { Encabezado } from '../sesion/encabezado';
 import { CatalogoDeCaja } from './catalogo-de-caja';
 import { Cobro } from './cobro';
 import { FormularioDePedido } from './formulario-de-pedido';
@@ -10,16 +11,17 @@ import { TarjetaLista } from './tarjeta-lista';
 
 @Component({
   selector: 'app-pagina-caja',
-  imports: [Avisos, Cobro, FormularioDePedido, TarjetaEnEspera, TarjetaLista],
+  imports: [Avisos, Cobro, Encabezado, FormularioDePedido, TarjetaEnEspera, TarjetaLista],
   providers: [proveerPedidosEnPantalla('EN_ESPERA', 'LISTO_PARA_RECOGER'), CatalogoDeCaja],
   template: `
     <main>
-      <h1>Caja</h1>
+      <app-encabezado titulo="Caja" [pedidoAMedias]="nuevo.aMedias()" />
       <app-avisos />
       <div class="columnas">
         <div>
           <!-- Se oculta sin destruirse, para conservar lo escrito -->
           <app-formulario-de-pedido
+            #nuevo
             [hidden]="tarea() !== null"
             (registrado)="abrir('cobro', $event)"
           />
@@ -68,10 +70,6 @@ import { TarjetaLista } from './tarjeta-lista';
   styles: `
     main {
       padding: var(--espacio);
-    }
-
-    h1 {
-      margin-bottom: var(--espacio);
     }
 
     .columnas,

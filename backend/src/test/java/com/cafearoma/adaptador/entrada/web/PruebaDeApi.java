@@ -2,15 +2,12 @@ package com.cafearoma.adaptador.entrada.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.cafearoma.ClienteDeApi;
 import com.cafearoma.PruebaDeIntegracion;
-import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
-import java.net.http.HttpResponse.BodyHandlers;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.StreamSupport;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import tools.jackson.databind.JsonNode;
@@ -28,12 +25,17 @@ abstract class PruebaDeApi extends PruebaDeIntegracion {
 
     private static final JsonMapper JSON = JsonMapper.shared();
 
-    private final HttpClient cliente = HttpClient.newHttpClient();
+    /** Cada prueba inicia sus propias sesiones, que reemplazan a las de la anterior. */
+    private final Map<Estacion, ClienteDeApi> clientes = new EnumMap<>(Estacion.class);
 
     @LocalServerPort
     private int puerto;
 
     record Respuesta(int codigo, HttpResponse<String> original) {
+
+        static Respuesta de(HttpResponse<String> original) {
+            return new Respuesta(original.statusCode(), original);
+        }
 
         JsonNode cuerpo() {
             return json(original.body());
@@ -64,20 +66,28 @@ abstract class PruebaDeApi extends PruebaDeIntegracion {
         return enviar(metodo, ruta, "application/json", cuerpo);
     }
 
+    /** La envía la estación que tiene permiso para la acción. */
     Respuesta enviar(String metodo, String ruta, String tipo, String cuerpo) {
-        HttpRequest solicitud = HttpRequest.newBuilder(URI.create("http://localhost:" + puerto + ruta))
-                .method(metodo, cuerpo == null ? BodyPublishers.noBody() : BodyPublishers.ofString(cuerpo))
-                .header("Content-Type", tipo)
-                .build();
-        try {
-            HttpResponse<String> respuesta = cliente.send(solicitud, BodyHandlers.ofString());
-            return new Respuesta(respuesta.statusCode(), respuesta);
-        } catch (IOException e) {
-            throw new IllegalStateException(e);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException(e);
-        }
+        boolean esDeCocina = ruta.endsWith("/empezar") || ruta.endsWith("/marcar-listo");
+        return enviar(cliente(esDeCocina ? Estacion.COCINA : Estacion.CAJA), metodo, ruta, tipo, cuerpo);
+    }
+
+    static Respuesta enviar(ClienteDeApi cliente, String metodo, String ruta, String cuerpo) {
+        return enviar(cliente, metodo, ruta, "application/json", cuerpo);
+    }
+
+    static Respuesta enviar(ClienteDeApi cliente, String metodo, String ruta, String tipo, String cuerpo) {
+        return Respuesta.de(cliente.enviar(metodo, ruta, tipo, cuerpo, true));
+    }
+
+    /** El navegador de la estación, con la sesión iniciada. */
+    synchronized ClienteDeApi cliente(Estacion estacion) {
+        return clientes.computeIfAbsent(estacion, nueva -> ClienteDeApi.conSesion(puerto, nueva.name()));
+    }
+
+    /** Otro navegador, sin sesión. */
+    ClienteDeApi clienteNuevo() {
+        return new ClienteDeApi(puerto);
     }
 
     static String cuerpoDelRegistro(String... lineas) {

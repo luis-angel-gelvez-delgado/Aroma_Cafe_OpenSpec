@@ -152,6 +152,9 @@ export class SeleccionDeProducto {
   protected readonly adicionales = signal<readonly Adicional[]>([]);
   protected readonly cantidad = signal(1);
 
+  /** Se está armando una línea. Volver a las categorías la descarta. */
+  readonly conProducto = computed(() => this.paso() !== 'categoria' && this.producto() !== null);
+
   protected readonly productos = computed(() =>
     this.catalogo.productos().filter(({ categoria }) => categoria === this.categoria()),
   );

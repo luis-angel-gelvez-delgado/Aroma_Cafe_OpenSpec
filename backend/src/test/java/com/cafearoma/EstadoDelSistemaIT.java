@@ -5,9 +5,6 @@ import static org.awaitility.Awaitility.await;
 
 import java.io.IOException;
 import java.net.ServerSocket;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.List;
@@ -33,13 +30,11 @@ class EstadoDelSistemaIT {
     @ServiceConnection
     private static final MySQLContainer MYSQL = conPuertoFijo(new MySQLContainer("mysql:8.4"));
 
-    private final HttpClient cliente = HttpClient.newHttpClient();
-
     @LocalServerPort
     private int puerto;
 
     @Test
-    void informaSiLaBaseDeDatosEstaDisponibleSinRevelarDetalles() throws Exception {
+    void informaSinSesionSiLaBaseDeDatosEstaDisponibleSinRevelarDetalles() {
         assertThat(consultar("/api/health")).isEqualTo(new Respuesta(200, DISPONIBLE));
 
         MYSQL.getDockerClient().stopContainerCmd(MYSQL.getContainerId()).exec();
@@ -65,13 +60,17 @@ class EstadoDelSistemaIT {
         "/api/health/db", "/api/health/liveness", "/api/health/readiness",
         "/actuator", "/actuator/health"
     })
-    void noExponeOtrosEndpointsDeGestion(String ruta) throws Exception {
-        assertThat(consultar(ruta).codigo()).isEqualTo(404);
+    void noExponeOtrosEndpointsDeGestion(String ruta) {
+        assertThat(consultar(ruta).codigo()).isEqualTo(401);
+        assertThat(consultar(ClienteDeApi.conSesion(puerto, "CAJA"), ruta).codigo()).isEqualTo(404);
     }
 
-    private Respuesta consultar(String ruta) throws IOException, InterruptedException {
-        HttpRequest solicitud = HttpRequest.newBuilder(URI.create("http://localhost:" + puerto + ruta)).build();
-        HttpResponse<String> respuesta = cliente.send(solicitud, HttpResponse.BodyHandlers.ofString());
+    private Respuesta consultar(String ruta) {
+        return consultar(new ClienteDeApi(puerto), ruta);
+    }
+
+    private static Respuesta consultar(ClienteDeApi cliente, String ruta) {
+        HttpResponse<String> respuesta = cliente.enviar("GET", ruta, "application/json", null, false);
         return new Respuesta(respuesta.statusCode(), respuesta.body());
     }
 

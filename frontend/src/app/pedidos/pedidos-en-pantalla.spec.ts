@@ -176,6 +176,18 @@ describe('PedidosEnPantalla', () => {
     });
   });
 
+  it('si la sesión terminó no avisa de la conexión ni consulta más', async () => {
+    unaConsulta().flush([pagado(1)]);
+    await avanzar(4_000);
+    rechazar(unaConsulta(), 401, 'SESION_REQUERIDA', 'Inicia sesión para continuar');
+
+    expect(pantalla.conectado()).toBe(true);
+    expect(textoDe('status')).toBe('');
+    document.dispatchEvent(new Event('visibilitychange'));
+    await avanzar(60_000);
+    expect(consultas()).toHaveLength(0);
+  });
+
   describe('envío de acciones', () => {
     beforeEach(() => unaConsulta().flush([pagado(1), pagado(2)]));
 

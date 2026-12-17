@@ -28,7 +28,7 @@ Crea tu archivo `.env` a partir del ejemplo:
 cp .env.example .env
 ```
 
-Abre `.env` y cambia las dos contraseñas. Usa solo letras, números y guiones. Si el puerto 3306 ya está ocupado en tu equipo, cambia también `MYSQL_PORT`.
+Abre `.env` y cambia las contraseñas de MySQL. Después escribe las de las estaciones, `CAJA_PASSWORD` y `COCINA_PASSWORD`, que vienen vacías y deben tener entre 8 y 72 caracteres. En todas usa solo letras sin tildes ni ñ, números y guiones. Si el puerto 3306 ya está ocupado en tu equipo, cambia también `MYSQL_PORT`.
 
 Levanta MySQL y espera a que esté listo:
 
@@ -42,7 +42,7 @@ Para detenerlo sin perder los datos:
 docker compose stop
 ```
 
-MySQL toma las contraseñas del `.env` solo la primera vez que arranca. Si las cambias después, borra los datos con `docker compose down -v` y vuelve a levantarlo.
+MySQL toma sus contraseñas del `.env` solo la primera vez que arranca. Si las cambias después, borra los datos con `docker compose down -v` y vuelve a levantarlo.
 
 ## 2. Backend
 
@@ -53,7 +53,9 @@ cd backend
 ./mvnw spring-boot:run
 ```
 
-Al arrancar se aplican las migraciones pendientes de `backend/src/main/resources/db/migration`. Si la base de datos no responde o una migración falla, el backend no arranca. Se detiene con `Ctrl+C`.
+Al arrancar se aplican las migraciones pendientes de `backend/src/main/resources/db/migration`. Si la base de datos no responde, una migración falla o la contraseña de una estación falta o no es válida, el backend no arranca. Se detiene con `Ctrl+C`.
+
+Para cambiar la contraseña de caja o de cocina, edita `.env` y reinicia el backend. Al reiniciarlo se cierran las dos sesiones, así que conviene hacerlo fuera del horario de atención.
 
 http://localhost:8080/api/health responde `{"status":"UP"}` si el sistema y su base de datos están disponibles, y `{"status":"DOWN"}` con código 503 si no lo están.
 
@@ -66,39 +68,62 @@ cd backend
 
 Las pruebas de integración levantan su propio MySQL con Testcontainers: necesitan Docker en marcha, pero no el `.env` ni la base de datos de desarrollo. `./mvnw test` ejecuta solo las que no necesitan Docker.
 
-### API de pedidos
+> **Advertencia:** sin HTTPS, las contraseñas y la sesión viajan legibles por la red. Mientras todo se abra en el mismo equipo no hay riesgo, pero antes de usar el sistema desde una tablet hay que publicarlo con HTTPS o en una red aislada.
 
-> **Advertencia:** la API aún no tiene control de acceso. Cualquiera que llegue a ella puede registrar, cobrar o cancelar pedidos, así que no uses el sistema en la cafetería hasta que exista el inicio de sesión por estación.
+### Sesión
+
+Caja y cocina son las dos únicas cuentas. Cada una admite una sola sesión: iniciarla en otro equipo cierra la anterior. También termina tras 12 horas sin solicitudes o al reiniciar el backend.
 
 | Método y ruta | Cuerpo | Qué hace |
 |---|---|---|
-| `GET /api/catalogo` | | Productos, con sus tamaños, adicionales y precios |
-| `POST /api/pedidos` | `cliente`, `modalidad`, `lineas` | Registra un pedido |
-| `GET /api/pedidos?estado=EN_ESPERA` | | Lista los pedidos de uno o más estados activos, por orden de llegada |
-| `GET /api/pedidos/{id}` | | Consulta un pedido |
-| `PUT /api/pedidos/{id}` | `version`, `cliente`, `modalidad`, `lineas` | Edita un pedido en espera |
-| `POST /api/pedidos/{id}/pagar` | `version`, `valorRecibido` | Registra el pago en efectivo y calcula el cambio |
-| `POST /api/pedidos/{id}/cancelar` | `version` | Cancela un pedido en espera |
-| `POST /api/pedidos/{id}/empezar` | `version` | Empieza a preparar un pedido pagado |
-| `POST /api/pedidos/{id}/marcar-listo` | `version` | Marca como listo un pedido en preparación |
-| `POST /api/pedidos/{id}/entregar` | `version` | Entrega un pedido listo |
+| `GET /api/sesion` | | Devuelve la `estacion` de la sesión, o `null` si no hay una, y entrega el token |
+| `POST /api/sesion` | `cuenta` (`CAJA` o `COCINA`) y `clave`, como formulario | Inicia la sesión |
+| `DELETE /api/sesion` | | Cierra la sesión |
 
-`version` es la que trae el pedido al consultarlo. Si el pedido cambió desde entonces, la API responde 409 y hay que consultarlo de nuevo. Todos los errores incluyen un `codigo` estable y un `detail` en español.
+La sesión viaja en una cookie. Toda solicitud que modifica datos, incluidos el inicio y el cierre de sesión, debe llevar además la cabecera `X-XSRF-TOKEN` con el valor de la cookie `XSRF-TOKEN`. Ese valor cambia al iniciar la sesión.
 
-Este ejemplo registra un latte de 13000 y lo paga con 20000. En PowerShell:
+### API de pedidos
+
+| Método y ruta | Estación | Cuerpo | Qué hace |
+|---|---|---|---|
+| `GET /api/catalogo` | Ambas | | Productos, con sus tamaños, adicionales y precios |
+| `POST /api/pedidos` | Caja | `cliente`, `modalidad`, `lineas` | Registra un pedido |
+| `GET /api/pedidos?estado=EN_ESPERA` | Ambas | | Lista los pedidos de uno o más estados activos, por orden de llegada |
+| `GET /api/pedidos/{id}` | Ambas | | Consulta un pedido |
+| `PUT /api/pedidos/{id}` | Caja | `version`, `cliente`, `modalidad`, `lineas` | Edita un pedido en espera |
+| `POST /api/pedidos/{id}/pagar` | Caja | `version`, `valorRecibido` | Registra el pago en efectivo y calcula el cambio |
+| `POST /api/pedidos/{id}/cancelar` | Caja | `version` | Cancela un pedido en espera |
+| `POST /api/pedidos/{id}/empezar` | Cocina | `version` | Empieza a preparar un pedido pagado |
+| `POST /api/pedidos/{id}/marcar-listo` | Cocina | `version` | Marca como listo un pedido en preparación |
+| `POST /api/pedidos/{id}/entregar` | Caja | `version` | Entrega un pedido listo |
+
+`version` es la que trae el pedido al consultarlo. Si el pedido cambió desde entonces, la API responde 409 y hay que consultarlo de nuevo. Sin una sesión responde 401, y 403 si la acción es de la otra estación o falta el token. Todos los errores incluyen un `codigo` estable y un `detail` en español.
+
+Este ejemplo inicia sesión como caja con la contraseña del `.env`, registra un latte de 13000 y lo paga con 20000. Si la pantalla de caja está abierta, su sesión se cierra. En PowerShell:
 
 ```powershell
-$api = "http://localhost:8080/api/pedidos"
-$pedido = Invoke-RestMethod $api -Method Post -ContentType "application/json" -Body '{"cliente": "Marta", "modalidad": "PARA_LLEVAR", "lineas": [{"productoId": 4, "tamano": "GRANDE", "adicionales": ["SHOT_EXTRA", "DESLACTOSADA"], "cantidad": 1}]}'
-Invoke-RestMethod "$api/$($pedido.id)/pagar" -Method Post -ContentType "application/json" -Body '{"version": 0, "valorRecibido": 20000}'
+$api = "http://localhost:8080/api"
+$clave = (Select-String -Path .env -Pattern '^CAJA_PASSWORD=(.*)$').Matches[0].Groups[1].Value
+function Get-Token { @{ "X-XSRF-TOKEN" = $sesion.Cookies.GetCookies($api)["XSRF-TOKEN"].Value } }
+
+Invoke-RestMethod "$api/sesion" -SessionVariable sesion | Out-Null
+Invoke-RestMethod "$api/sesion" -Method Post -WebSession $sesion -Headers (Get-Token) -Body @{ cuenta = "CAJA"; clave = $clave } | Out-Null
+$pedido = Invoke-RestMethod "$api/pedidos" -Method Post -WebSession $sesion -Headers (Get-Token) -ContentType "application/json" -Body '{"cliente": "Marta", "modalidad": "PARA_LLEVAR", "lineas": [{"productoId": 4, "tamano": "GRANDE", "adicionales": ["SHOT_EXTRA", "DESLACTOSADA"], "cantidad": 1}]}'
+Invoke-RestMethod "$api/pedidos/$($pedido.id)/pagar" -Method Post -WebSession $sesion -Headers (Get-Token) -ContentType "application/json" -Body '{"version": 0, "valorRecibido": 20000}'
 ```
 
-En Git Bash, macOS o Linux, donde la cabecera `Location` de la primera respuesta da la dirección del pedido:
+En Git Bash, macOS o Linux, donde la cabecera `Location` de la respuesta al registro da la dirección del pedido:
 
 ```bash
 api=http://localhost:8080
-pedido=$(curl -s -o /dev/null -w '%header{location}' -H 'Content-Type: application/json' -d '{"cliente": "Marta", "modalidad": "PARA_LLEVAR", "lineas": [{"productoId": 4, "tamano": "GRANDE", "adicionales": ["SHOT_EXTRA", "DESLACTOSADA"], "cantidad": 1}]}' $api/api/pedidos)
-curl -H 'Content-Type: application/json' -d '{"version": 0, "valorRecibido": 20000}' $api$pedido/pagar
+clave=$(sed -n 's/^CAJA_PASSWORD=//p' .env | tr -d '\r')
+cookies=$(mktemp)
+solicitar() { curl -s -b "$cookies" -c "$cookies" -H "X-XSRF-TOKEN: $(awk '$6 == "XSRF-TOKEN" { print $7 }' "$cookies")" "$@"; }
+
+solicitar $api/api/sesion
+solicitar -d cuenta=CAJA -d "clave=$clave" $api/api/sesion
+pedido=$(solicitar -o /dev/null -w '%header{location}' -H 'Content-Type: application/json' -d '{"cliente": "Marta", "modalidad": "PARA_LLEVAR", "lineas": [{"productoId": 4, "tamano": "GRANDE", "adicionales": ["SHOT_EXTRA", "DESLACTOSADA"], "cantidad": 1}]}' $api/api/pedidos)
+solicitar -H 'Content-Type: application/json' -d '{"version": 0, "valorRecibido": 20000}' $api$pedido/pagar
 ```
 
 El pedido queda en `PAGADO`, con un cambio de 7000.
@@ -113,17 +138,18 @@ npm ci
 npm start
 ```
 
-Abre la pantalla de cada estación:
+Abre http://localhost:4200, elige la estación y escribe su contraseña, la misma del `.env`. Cada estación entra directo a su pantalla y no puede abrir la de la otra:
 
 | Dirección | Pantalla |
 |---|---|
-| http://localhost:4200/caja | Caja: registrar, editar, cancelar, cobrar y entregar pedidos. Pensada para PC. También se abre desde http://localhost:4200 |
+| http://localhost:4200/login | Inicio de sesión. Con una sesión activa, lleva a la pantalla de la estación |
+| http://localhost:4200/caja | Caja: registrar, editar, cancelar, cobrar y entregar pedidos. Pensada para PC |
 | http://localhost:4200/cocina | Cocina: empezar los pedidos pagados y marcarlos como listos. Pensada para tablet |
-| http://localhost:4200/estado | Muestra "Sistema disponible" si el backend y la base de datos responden |
+| http://localhost:4200/estado | Muestra "Sistema disponible" si el backend y la base de datos responden. No necesita sesión |
 
-Caja y cocina se actualizan solas cada 4 segundos y avisan si pierden la conexión con el backend.
+Todas las pestañas de un navegador comparten la sesión. Para probar las dos estaciones en un mismo PC, abre una en una ventana normal y la otra en una ventana privada.
 
-> **Advertencia:** las pantallas aún no tienen control de acceso. Cualquiera puede abrir las dos, así que no uses el sistema en la cafetería hasta que exista el inicio de sesión por estación.
+Caja y cocina se actualizan solas cada 4 segundos y avisan si pierden la conexión con el backend. Si la sesión termina, vuelven al inicio de sesión e indican por qué. "Cerrar sesión" pide confirmación solo si en caja hay un pedido nuevo a medio armar.
 
 Las solicitudes a `/api` se redirigen a http://localhost:8080. La aplicación se detiene con `Ctrl+C`.
 

@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef, Injectable, InjectionToken, Provider, inject, signal } from '@angular/core';
 import { Observable, Subscription, firstValueFrom } from 'rxjs';
+import { esFaltaDeSesion, problemaDeLaApi } from '../problema-de-la-api';
 import { ApiDePedidos } from './api-de-pedidos';
 import { numeroDelPedido } from './formato';
 import { TEXTO_DE_ESTADO } from './textos';
@@ -58,6 +58,7 @@ export class PedidosEnPantalla {
   private proximaConsulta: ReturnType<typeof setTimeout> | undefined;
   /** Aumenta con cada cambio que deja atrasadas las consultas ya enviadas. */
   private cambios = 0;
+  /** Se salió de la pantalla o terminó la sesión: no se consulta más. */
   private cerrada = false;
 
   constructor() {
@@ -95,6 +96,10 @@ export class PedidosEnPantalla {
       this._ocupada.set(false);
     }
     return this.cerrada ? { tipo: 'ignorada' } : resultado;
+  }
+
+  avisar(texto: string): void {
+    this._aviso.set(texto);
   }
 
   cerrarAviso(): void {
@@ -200,8 +205,12 @@ export class PedidosEnPantalla {
         this._cargado.set(true);
         this.programarConsulta();
       },
-      error: () => {
+      error: (error) => {
         this.consulta = null;
+        if (esFaltaDeSesion(error)) {
+          this.cerrada = true;
+          return;
+        }
         this._conectado.set(false);
         this.programarConsulta();
       },
@@ -211,15 +220,4 @@ export class PedidosEnPantalla {
   private programarConsulta(): void {
     this.proximaConsulta = setTimeout(() => this.consultar(), ESPERA_ENTRE_CONSULTAS);
   }
-}
-
-/** Un error sin `codigo` viene de un intermediario o de la red, y no dice si la petición llegó. */
-function problemaDeLaApi(error: unknown): { estado: number; detalle: string } | null {
-  if (!(error instanceof HttpErrorResponse) || typeof error.error?.codigo !== 'string') {
-    return null;
-  }
-  return {
-    estado: error.status,
-    detalle: error.error.detail ?? 'El sistema rechazó la acción.',
-  };
 }

@@ -2,9 +2,7 @@ package com.cafearoma.adaptador.entrada.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
+import com.cafearoma.ClienteDeApi;
 import java.net.http.HttpResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -30,12 +28,11 @@ class BaseDeDatosDetenidaIT {
     private int puerto;
 
     @Test
-    void devuelveUnMensajeGenericoSinDatosInternos() throws Exception {
+    void devuelveUnMensajeGenericoSinDatosInternos() {
         MYSQL.stop();
 
-        HttpResponse<String> respuesta = HttpClient.newHttpClient().send(
-                HttpRequest.newBuilder(URI.create("http://localhost:" + puerto + "/api/pedidos/1")).build(),
-                HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> respuesta = ClienteDeApi.conSesion(puerto, "CAJA")
+                .enviar("GET", "/api/pedidos/1", "application/json", null, false);
 
         // El cuerpo exacto garantiza que no hay trazas, consultas, clases ni datos de conexión
         assertThat(respuesta.statusCode()).isEqualTo(500);

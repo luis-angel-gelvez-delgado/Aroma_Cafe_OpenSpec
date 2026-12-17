@@ -14,7 +14,10 @@ import java.util.ArrayList;
 import java.util.List;
 import org.flywaydb.core.api.FlywayException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.SpringApplication;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -80,15 +83,28 @@ class ArranqueIT {
                 .hasStackTraceContaining("Access denied");
     }
 
-    private static ConfigurableApplicationContext arrancar(String url, String clave, String migraciones) {
-        return SpringApplication.run(CafeAromaApplication.class,
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void unaContrasenaInvalidaImpideArrancarSinMostrarla(CapturedOutput salida) {
+        assertThatThrownBy(() -> arrancar(urlDe("cuentas"), MYSQL.getPassword(), MIGRACIONES_VALIDAS,
+                "--cafe-aroma.cuentas.caja=corta-7"))
+                .hasStackTraceContaining("CAJA_PASSWORD debe tener entre 8 y 72 caracteres");
+
+        assertThat(salida).contains("CAJA_PASSWORD debe tener entre 8 y 72 caracteres").doesNotContain("corta-7");
+    }
+
+    private static ConfigurableApplicationContext arrancar(
+            String url, String clave, String migraciones, String... otros) {
+        List<String> argumentos = new ArrayList<>(List.of(
                 "--server.port=0",
                 "--spring.datasource.url=" + url,
                 "--spring.datasource.username=" + MYSQL.getUsername(),
                 "--spring.datasource.password=" + clave,
                 // Las migraciones de prueba no crean las tablas de las entidades
                 "--spring.jpa.hibernate.ddl-auto=none",
-                "--spring.flyway.locations=" + migraciones);
+                "--spring.flyway.locations=" + migraciones));
+        argumentos.addAll(List.of(otros));
+        return SpringApplication.run(CafeAromaApplication.class, argumentos.toArray(String[]::new));
     }
 
     private static String urlDe(String baseDeDatos) {

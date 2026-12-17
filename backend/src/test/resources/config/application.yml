@@ -1,0 +1,5 @@
+# Tiene prioridad sobre el application.yml de la aplicación, así las pruebas no necesitan .env
+cafe-aroma:
+  cuentas:
+    caja: clave-de-prueba-caja
+    cocina: clave-de-prueba-cocina

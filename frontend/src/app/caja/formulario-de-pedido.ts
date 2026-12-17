@@ -208,6 +208,7 @@ export class FormularioDePedido {
   private readonly api = inject(ApiDePedidos);
   private readonly titulo = viewChild.required<ElementRef<HTMLElement>>('titulo');
   private readonly resumen = viewChild.required<ElementRef<HTMLElement>>('resumen');
+  private readonly seleccion = viewChild(SeleccionDeProducto);
   private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
 
@@ -240,6 +241,16 @@ export class FormularioDePedido {
       (campo) => campo.errors().map(({ message }) => message),
     ),
   );
+  /** Hay algo elegido o escrito que se perdería al descartar el formulario. */
+  readonly aMedias = computed(() => {
+    const { cliente, modalidad, lineas } = this.modelo();
+    return (
+      lineas.length > 0 ||
+      cliente.trim() !== '' ||
+      modalidad !== '' ||
+      (this.seleccion()?.conProducto() ?? false)
+    );
+  });
   protected readonly paso = signal<Paso>('categoria');
   private ultimoCambioDePaso = -Infinity;
   protected readonly intentado = signal(false);

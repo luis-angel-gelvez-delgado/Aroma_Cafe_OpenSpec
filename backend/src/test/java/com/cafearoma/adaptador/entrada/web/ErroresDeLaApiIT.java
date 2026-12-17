@@ -2,6 +2,7 @@ package com.cafearoma.adaptador.entrada.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.cafearoma.ClienteDeApi;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -49,5 +50,21 @@ class ErroresDeLaApiIT extends PruebaDeApi {
     void unCuerpoQueNoEsJsonTieneElMismoFormato() {
         rechazada(enviar("POST", "/api/pedidos", "text/plain", cuerpoDelRegistro(LATTE)),
                 415, "SOLICITUD_NO_ADMITIDA");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "DELETE, /api/pedidos/1, application/json",
+        "POST, /api/catalogo, application/json",
+        "GET, /api/no-existe, application/json",
+        "GET, /no-existe, application/json",
+        "POST, /api/pedidos, text/plain"
+    })
+    void sinSesionNoSeRevelaSiLaRutaExiste(String metodo, String ruta, String tipo) {
+        ClienteDeApi cliente = clienteNuevo();
+        // Entrega el token, sin el cual una solicitud que modifica datos recibe 403
+        enviar(cliente, "GET", "/api/sesion", null);
+
+        rechazada(enviar(cliente, metodo, ruta, tipo, null), 401, "SESION_REQUERIDA");
     }
 }

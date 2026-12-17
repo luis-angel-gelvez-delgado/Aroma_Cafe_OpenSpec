@@ -42,3 +42,18 @@ management:
       # Sin /api/health/liveness ni /api/health/readiness
       probes:
         enabled: false
+
+server:
+  servlet:
+    session:
+      # Se reinicia con cada solicitud. Una pantalla abierta consulta cada 4 segundos
+      timeout: 12h
+      cookie:
+        http-only: true
+        same-site: strict
+
+cafe-aroma:
+  cuentas:
+    # Sin valor, el arranque falla con un mensaje que nombra la variable
+    caja: ${CAJA_PASSWORD:}
+    cocina: ${COCINA_PASSWORD:}
