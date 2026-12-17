@@ -1,1 +1,221 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  --fondo: #f6f1ea;
+  --superficie: #fff;
+  --texto: #2b2019;
+  --texto-suave: #655548;
+  --borde: #cdbfb0;
+  --principal: #6b3e1f;
+  --principal-fuerte: #54300f;
+  --sobre-principal: #fff;
+  --peligro: #a3211b;
+  --peligro-fondo: #fdecea;
+  --alerta: #6a4700;
+  --alerta-fondo: #fff3d1;
+  --exito: #1d6033;
+  --exito-fondo: #e4f4e8;
+
+  --espacio-s: 0.5rem;
+  --espacio: 1rem;
+  --espacio-l: 1.5rem;
+  --radio: 0.5rem;
+  --alto-control: 2.75rem; /* 44px */
+
+  color: var(--texto);
+  background: var(--fondo);
+  font-family: system-ui, sans-serif;
+  line-height: 1.4;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+fieldset {
+  margin: 0;
+}
+
+ul,
+ol,
+fieldset {
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+h1 {
+  font-size: 1.5rem;
+}
+
+h2 {
+  font-size: 1.25rem;
+}
+
+h3,
+legend {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+legend {
+  padding: 0;
+}
+
+fieldset {
+  min-width: 0;
+  border: 0;
+}
+
+:focus-visible {
+  outline: 3px solid #1f6fd1;
+  outline-offset: 2px;
+}
+
+/* Reciben el foco al abrirse una vista, no con el teclado */
+[tabindex='-1']:focus {
+  outline: none;
+}
+
+button,
+input {
+  min-height: var(--alto-control);
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  padding: var(--espacio-s) var(--espacio);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--superficie);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+button.principal {
+  border-color: var(--principal);
+  background: var(--principal);
+  color: var(--sobre-principal);
+  font-weight: 600;
+}
+
+button.principal:hover:enabled {
+  background: var(--principal-fuerte);
+}
+
+button.peligro {
+  border-color: var(--peligro);
+  color: var(--peligro);
+}
+
+.campo {
+  display: grid;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+
+.campo input {
+  width: 100%;
+  padding: var(--espacio-s);
+  border: 1px solid #8d7b6b;
+  border-radius: var(--radio);
+  background: var(--superficie);
+  font-weight: 400;
+}
+
+.campo input[aria-invalid='true'] {
+  border-color: var(--peligro);
+}
+
+/* Casilla u opción con toda su etiqueta como zona de toque */
+.opcion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-s);
+  min-height: var(--alto-control);
+  padding: 0 var(--espacio);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--superficie);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.opcion input {
+  width: 1.25rem;
+  min-height: 1.25rem;
+  margin: 0;
+  accent-color: var(--principal);
+}
+
+.opcion:has(:checked) {
+  border-color: var(--principal);
+  box-shadow: inset 0 0 0 1px var(--principal);
+}
+
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-s);
+}
+
+.pila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espacio);
+}
+
+.tarjeta {
+  padding: var(--espacio);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--superficie);
+}
+
+.suave {
+  color: var(--texto-suave);
+}
+
+.aviso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio);
+  padding: var(--espacio-s) var(--espacio);
+  border: 1px solid currentColor;
+  border-radius: var(--radio);
+  background: var(--peligro-fondo);
+  color: var(--peligro);
+}
+
+.aviso.alerta {
+  background: var(--alerta-fondo);
+  color: var(--alerta);
+}

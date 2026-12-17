@@ -113,7 +113,19 @@ npm ci
 npm start
 ```
 
-Abre http://localhost:4200. La página de estado muestra "Sistema disponible" si el backend y la base de datos responden. Las solicitudes a `/api` se redirigen a http://localhost:8080. Se detiene con `Ctrl+C`.
+Abre la pantalla de cada estación:
+
+| Dirección | Pantalla |
+|---|---|
+| http://localhost:4200/caja | Caja: registrar, editar, cancelar, cobrar y entregar pedidos. Pensada para PC. También se abre desde http://localhost:4200 |
+| http://localhost:4200/cocina | Cocina: empezar los pedidos pagados y marcarlos como listos. Pensada para tablet |
+| http://localhost:4200/estado | Muestra "Sistema disponible" si el backend y la base de datos responden |
+
+Caja y cocina se actualizan solas cada 4 segundos y avisan si pierden la conexión con el backend.
+
+> **Advertencia:** las pantallas aún no tienen control de acceso. Cualquiera puede abrir las dos, así que no uses el sistema en la cafetería hasta que exista el inicio de sesión por estación.
+
+Las solicitudes a `/api` se redirigen a http://localhost:8080. La aplicación se detiene con `Ctrl+C`.
 
 Para ejecutar las pruebas una sola vez y compilar:
 

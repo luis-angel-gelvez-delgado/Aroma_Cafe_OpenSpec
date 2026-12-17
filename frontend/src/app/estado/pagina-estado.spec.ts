@@ -17,8 +17,7 @@ describe('PaginaEstado', () => {
       providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
     });
     http = TestBed.inject(HttpTestingController);
-    // También comprueba la redirección provisional desde la raíz
-    harness = await RouterTestingHarness.create('/');
+    harness = await RouterTestingHarness.create('/estado');
   });
 
   it('indica que está comprobando mientras no hay respuesta', () => {
