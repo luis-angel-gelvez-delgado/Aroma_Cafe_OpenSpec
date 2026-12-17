@@ -101,6 +101,24 @@ describe('PaginaCocina', () => {
     pantalla.solicitud('POST', '/api/pedidos/101/marcar-listo');
   });
 
+  it('un doble toque en "Empezar" con un 409 no marca el pedido como listo', async () => {
+    await pantalla.responderLista([pagado(1)]);
+    await pantalla.pulsar('Empezar');
+    await pantalla.rechazar(
+      pantalla.solicitud('POST', '/api/pedidos/101/empezar'),
+      409,
+      'ACCION_NO_PERMITIDA',
+      'No se puede empezar',
+    );
+    await pantalla.responder(pantalla.solicitud('GET', '/api/pedidos/101'), enPreparacion(1));
+    await pantalla.pulsar('Listo');
+    pantalla.http.expectNone('/api/pedidos/101/marcar-listo');
+
+    await pantalla.avanzar(1_000);
+    await pantalla.pulsar('Listo');
+    pantalla.solicitud('POST', '/api/pedidos/101/marcar-listo');
+  });
+
   it('un doble toque en "Listo" no cambia el pedido que ocupa su lugar', async () => {
     await pantalla.responderLista([enPreparacion(1), enPreparacion(2)]);
     await pantalla.pulsar('Listo', tarjeta(1));

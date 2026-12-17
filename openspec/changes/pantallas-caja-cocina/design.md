@@ -68,7 +68,7 @@ Todas las peticiones que registran o cambian un pedido pasan por un mismo métod
 1. Si la pantalla está ocupada, no hace nada. Esta comprobación, y no solo `disabled`, es la que impide el doble envío: un segundo clic puede llegar antes de que Angular actualice el botón.
 2. Marca la pantalla como ocupada y cierra el aviso anterior.
 3. Envía la petición y trata el resultado (decisión 5).
-4. Libera la pantalla: de inmediato si falló, o 1 segundo después si se aplicó.
+4. Libera la pantalla: 1 segundo después si se aplicó o si hubo un conflicto (409), porque en ambos casos puede aparecer otra acción en el mismo lugar; de inmediato en los demás fallos.
 
 El bloqueo es de toda la pantalla y no por pedido. Así la pausa protege también cuando un pedido sale de la lista y otro ocupa su lugar bajo el dedo. Cada estación la atiende una persona, por lo que no se pierde nada real.
 
@@ -82,7 +82,7 @@ El bloqueo es de toda la pantalla y no por pedido. Así la pausa protege tambié
 | Otro error con `codigo` | Muestra el `detail` |
 | Sin respuesta, o error sin `codigo` | No se sabe si se aplicó. Recarga el pedido y avisa; en un registro, consulta la lista y pide revisarla |
 
-- **La pantalla sigue ocupada hasta que termina la recarga**, para que no se actúe sobre datos viejos.
+- **La pantalla sigue ocupada hasta que termina la recarga**, para que no se actúe sobre datos viejos. Tras un 409 se suma la pausa de la decisión 4.
 - **La presencia de `codigo` distingue una respuesta de la API** de un 502 o 504 de un intermediario, que no dice si la petición llegó.
 - **La acción nunca se repite sola.** Si la respuesta se perdió, la versión impide que un segundo intento se aplique dos veces. El registro no tiene versión, y por eso es el único caso que pide revisar la lista.
 - El método devuelve el pedido resultante, recargado o no. El cobro y la edición lo usan para decidir si siguen abiertos, se cierran o muestran el cambio.

@@ -373,6 +373,7 @@ describe('FormularioDePedido', () => {
         'El pedido 1 cambió. Su estado actual es "En espera". ' +
           'El formulario muestra sus datos actuales: repite la edición.',
       );
+      await pantalla.avanzar(1_000);
       await pantalla.pulsar('Guardar cambios');
       expect(envio().request.body.version).toBe(5);
     });

@@ -110,6 +110,7 @@ describe('Cobro', () => {
       'El pedido 1 cambió. Su estado actual es "En espera". ' +
         'Revisa el total y confirma el pago de nuevo.',
     );
+    await pantalla.avanzar(1_000);
     pantalla.http.expectNone('/api/pedidos/101/pagar');
     await pantalla.pulsar('Confirmar pago');
     expect(pago().request.body).toEqual({ version: 4, valorRecibido: 20000 });

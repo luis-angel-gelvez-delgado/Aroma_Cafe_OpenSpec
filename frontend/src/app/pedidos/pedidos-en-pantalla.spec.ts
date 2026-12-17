@@ -259,6 +259,9 @@ describe('PedidosEnPantalla', () => {
         await avanzar(0);
         expect(envio.resultado).toEqual({ tipo: 'conflicto', pedido: actual });
         expect(pantalla.pedidos()).toEqual([actual, pagado(2)]);
+        await avanzar(998);
+        expect(pantalla.ocupada()).toBe(true);
+        await avanzar(2);
         expect(pantalla.ocupada()).toBe(false);
         expect(textoDe('alert')).toContain(
           'El pedido 1 cambió. Su estado actual es "En preparación".',
@@ -285,9 +288,11 @@ describe('PedidosEnPantalla', () => {
       await avanzar(0);
       expect(envio.resultado).toEqual({ tipo: 'conflicto', pedido: null });
       expect(pantalla.aviso()).toBe('El pedido 1 cambió y no se pudo recargar.');
+      expect(pantalla.ocupada()).toBe(true);
+      await avanzar(1_000);
       expect(pantalla.ocupada()).toBe(false);
 
-      await avanzar(4_000);
+      await avanzar(3_000);
       unaConsulta().flush([pagado(2)]);
       expect(numeros()).toEqual([2]);
     });

@@ -8,7 +8,8 @@ import { TEXTO_DE_ESTADO } from './textos';
 import { EstadoPedido, Pedido } from './tipos';
 
 const ESPERA_ENTRE_CONSULTAS = 4_000;
-const PAUSA_TRAS_APLICAR = 1_000;
+/** Evita que un doble toque ejecute la acción que aparece en el mismo lugar. */
+const PAUSA_TRAS_ACCION = 1_000;
 
 const ESTADOS_DE_LA_PANTALLA = new InjectionToken<readonly EstadoPedido[]>(
   'Estados de los pedidos que muestra la pantalla',
@@ -46,7 +47,10 @@ export class PedidosEnPantalla {
   /** `false` hasta la primera consulta que termina bien. */
   readonly cargado = this._cargado.asReadonly();
   readonly conectado = this._conectado.asReadonly();
-  /** Hay una acción en curso, o acaba de aplicarse. Desactiva los botones que envían una. */
+  /**
+   * Hay una acción en curso, o acaba de aplicarse o de terminar en conflicto. Desactiva los botones
+   * que envían una.
+   */
   readonly ocupada = this._ocupada.asReadonly();
   readonly aviso = this._aviso.asReadonly();
 
@@ -85,8 +89,8 @@ export class PedidosEnPantalla {
     this._ocupada.set(true);
     this._aviso.set(null);
     const resultado = await this.resolver(peticion, pedido);
-    if (resultado.tipo === 'aplicada') {
-      setTimeout(() => this._ocupada.set(false), PAUSA_TRAS_APLICAR);
+    if (resultado.tipo === 'aplicada' || resultado.tipo === 'conflicto') {
+      setTimeout(() => this._ocupada.set(false), PAUSA_TRAS_ACCION);
     } else {
       this._ocupada.set(false);
     }

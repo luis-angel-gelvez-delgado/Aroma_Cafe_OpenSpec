@@ -42,3 +42,7 @@ Los comandos `npm` se ejecutan desde `frontend/`. `npm test -- --watch=false` co
 - [x] 7.2 Recorrer el flujo completo contra el backend real con caja y cocina abiertas a la vez: registrar, editar, cobrar, empezar, marcar listo y entregar, y cancelar otro pedido. Verificar que cada cambio aparece en la otra pantalla en 5 segundos o menos, que cobrar en una pestaña de caja un pedido ya cancelado en otra muestra el aviso, y que al detener y volver a arrancar el backend el aviso de conexión aparece y desaparece solo.
 - [x] 7.3 Ejecutar `npm test -- --watch=false`, `npm run build` y, desde la raíz, `openspec validate pantallas-caja-cocina --strict`. Verificar que terminan sin errores y que cada escenario de `specs/` está cubierto por una prueba o por una comprobación manual de 3.2, 6.3 o 7.2.
 - [x] 7.4 Revisar con `git status` que no haya archivos generados ni cambios en `backend/`, y hacer el commit `feat: agregar las pantallas de caja y cocina`. Verificar con `git show --stat` que contiene solo los archivos esperados.
+
+## 8. Pausa tras un conflicto
+
+- [x] 8.1 Extender la pausa de 1 segundo a las acciones que terminan en 409 (decisión 4). Verificar con pruebas que los botones se liberan 1 segundo después de la recarga, se haya podido recargar o no, que un doble toque en "Empezar" con un 409 no marca el pedido como listo, y que los demás fallos siguen liberándolos de inmediato.

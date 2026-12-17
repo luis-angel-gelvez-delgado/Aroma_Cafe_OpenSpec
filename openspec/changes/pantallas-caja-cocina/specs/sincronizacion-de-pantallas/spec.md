@@ -48,7 +48,7 @@ Si una actualización falla, la pantalla SHALL conservar los últimos pedidos mo
 - **THEN** la pantalla se actualiza sola y el aviso desaparece
 
 ### Requirement: Un solo envío por acción
-Mientras una petición que registra o cambia un pedido esté en curso, la pantalla SHALL desactivar todos los botones que envían una. Los botones SHALL activarse de nuevo al terminar, tanto si la acción se aplica como si falla. Las actualizaciones automáticas MUST NOT desactivar botones.
+Mientras una petición que registra o cambia un pedido esté en curso, la pantalla SHALL desactivar todos los botones que envían una. Los botones SHALL activarse de nuevo al terminar, tanto si la acción se aplica como si falla, después de la pausa cuando corresponda. Las actualizaciones automáticas MUST NOT desactivar botones.
 
 #### Scenario: Doble clic
 - **WHEN** se hace doble clic en "Registrar pedido", "Confirmar pago", "Entregar", "Empezar" o en otro botón que envía una petición
@@ -62,8 +62,8 @@ Mientras una petición que registra o cambia un pedido esté en curso, la pantal
 - **WHEN** hay una actualización automática en curso y ninguna acción
 - **THEN** los botones siguen activos
 
-### Requirement: Pausa después de una acción aplicada
-Los botones que envían una petición SHALL seguir desactivados durante 1 segundo después de que una acción se aplique, para que un doble toque no ejecute la acción que aparece en el mismo lugar.
+### Requirement: Pausa después de una acción aplicada o en conflicto
+Los botones que envían una petición SHALL seguir desactivados durante 1 segundo después de que una acción se aplique, o de que termine la recarga del pedido tras un 409, para que un doble toque no ejecute la acción que aparece en el mismo lugar.
 
 #### Scenario: Doble toque en "Empezar"
 - **WHEN** se toca dos veces seguidas "Empezar" y la API responde antes del segundo toque
@@ -72,6 +72,10 @@ Los botones que envían una petición SHALL seguir desactivados durante 1 segund
 #### Scenario: Doble toque en "Listo"
 - **WHEN** se toca dos veces seguidas "Listo", el pedido sale de la cola y el siguiente ocupa su lugar
 - **THEN** el pedido siguiente no cambia
+
+#### Scenario: Doble toque con un conflicto
+- **WHEN** se toca dos veces seguidas "Empezar", la API responde 409 porque otra tablet ya empezó el pedido, y la recarga termina antes del segundo toque
+- **THEN** el pedido sigue en `EN_PREPARACION` y no se marca como listo
 
 ### Requirement: Conflicto al cambiar un pedido
 Si la API responde 409, la pantalla SHALL recargar ese pedido, mostrarlo como está ahora y avisar al usuario con su número y su estado actual. MUST NOT repetir la acción por su cuenta.

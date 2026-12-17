@@ -29,7 +29,7 @@ La API ya registra, cobra y sigue los pedidos, pero solo se puede usar con solic
 | Cambiar las opciones de una línea | Se quita la línea y se agrega otra. La cantidad sí se cambia en la misma línea. |
 | Confirmación | Solo se pide al cancelar un pedido. |
 | Conflicto al editar | El formulario carga los datos actuales del pedido y descarta los cambios sin guardar. |
-| Toques dobles | Los botones siguen desactivados 1 segundo después de una acción aplicada. "Empezar" se convierte en "Listo" en el mismo lugar y la API responde en milisegundos: sin esta pausa, un doble toque marcaría como listo un pedido recién empezado, y los pedidos no retroceden. |
+| Toques dobles | Los botones siguen desactivados 1 segundo después de una acción aplicada o de un conflicto (409). "Empezar" se convierte en "Listo" en el mismo lugar y la API responde en milisegundos: sin esta pausa, un doble toque marcaría como listo un pedido recién empezado, y los pedidos no retroceden. |
 | Fecha junto al número | Se muestra en todo pedido que no sea del día, no solo en los que están en espera, porque dos pedidos de fechas distintas pueden coincidir en cocina con el mismo número. |
 | Dirección raíz | Lleva a `/caja`, hasta que el inicio de sesión dirija a cada estación a su pantalla. |
 
