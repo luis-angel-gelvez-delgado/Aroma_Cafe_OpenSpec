@@ -111,6 +111,115 @@ describe('Encabezado', () => {
     });
   });
 
+  describe('en el historial', () => {
+    const consulta = () => pantalla.http.expectOne(({ url }) => url === '/api/pedidos/historial');
+
+    beforeEach(async () => {
+      pantalla = await PantallaDePrueba.abrir('/historial', 'COCINA');
+    });
+
+    it('cierra la sesión sin preguntar y cancela la consulta en curso', async () => {
+      const enCurso = consulta();
+      await comprobarQueCierraDirecto();
+      expect(enCurso.cancelled).toBe(true);
+    });
+
+    it('si el cierre falla avisa y el historial sigue abierto', async () => {
+      consulta();
+      await pantalla.pulsar('Cerrar sesión');
+      await pantalla.perderConexion(cierre());
+      expect(pantalla.ruta).toBe('/historial');
+      expect(pantalla.aviso()).toBe(FALLO);
+    });
+  });
+
+  describe('ida al historial y regreso', () => {
+    const PREGUNTA_DE_IDA = 'El pedido a medio armar se perderá. ¿Ir al historial?';
+    const consulta = () => pantalla.http.expectOne(({ url }) => url === '/api/pedidos/historial');
+    const sesionDe = (estacion: string) =>
+      pantalla.responder(pantalla.solicitud('GET', '/api/sesion'), { estacion });
+    /** La guarda comprueba la sesión y carga la pantalla. */
+    const llegarAlHistorial = async (estacion: string) => {
+      await sesionDe(estacion);
+      await vi.waitFor(async () => {
+        await pantalla.avanzar();
+        expect(pantalla.ruta).toBe('/historial');
+      });
+      await pantalla.avanzar();
+      consulta();
+      // La pantalla anterior ya no consulta
+      await pantalla.avanzar(8_000);
+      pantalla.http.expectNone(({ url }) => url === '/api/pedidos');
+    };
+    const volverA = async (ruta: string, estacion: string) => {
+      await pantalla.pulsar('Volver a pedidos');
+      // Responden la guarda de la raíz y la de la pantalla
+      await sesionDe(estacion);
+      await sesionDe(estacion);
+      await vi.waitFor(async () => {
+        await pantalla.avanzar();
+        expect(pantalla.ruta).toBe(ruta);
+      });
+      await pantalla.avanzar();
+      pantalla.solicitudDeLista();
+    };
+    const abrirCaja = async () => {
+      pantalla = await PantallaDePrueba.abrir('/caja');
+      await pantalla.responder(pantalla.solicitud('GET', '/api/catalogo'), CATALOGO);
+      await pantalla.responderLista([crearPedido(1)]);
+    };
+
+    it('cocina va al historial y vuelve a su pantalla', async () => {
+      pantalla = await PantallaDePrueba.abrir('/cocina');
+      await pantalla.responderLista([]);
+      await pantalla.pulsar('Historial');
+      await llegarAlHistorial('COCINA');
+      await volverA('/cocina', 'COCINA');
+    });
+
+    it('caja va sin preguntar con el formulario vacío y vuelve a su pantalla', async () => {
+      await abrirCaja();
+      await pantalla.pulsar('Historial');
+      expect(pantalla.texto()).not.toContain(PREGUNTA_DE_IDA);
+      await llegarAlHistorial('CAJA');
+      await volverA('/caja', 'CAJA');
+      pantalla.solicitud('GET', '/api/catalogo');
+    });
+
+    it('con un pedido a medio armar pregunta, y al confirmar va sin cerrar la sesión', async () => {
+      await abrirCaja();
+      await agregarUnCroissant();
+      await pantalla.pulsar('Historial');
+      expect(pantalla.texto()).toContain(PREGUNTA_DE_IDA);
+      expect(pantalla.ruta).toBe('/caja');
+      await pantalla.pulsar('Sí, ir al historial');
+      sinCierre();
+      await llegarAlHistorial('CAJA');
+    });
+
+    it('al no confirmar conserva lo escrito y el paso', async () => {
+      await abrirCaja();
+      await irALosDatos();
+      await pantalla.escribir('Cliente', 'Marta');
+      await pantalla.pulsar('Historial');
+      await pantalla.pulsar('No');
+      expect(pantalla.ruta).toBe('/caja');
+      expect(pantalla.texto()).not.toContain(PREGUNTA_DE_IDA);
+      expect(pantalla.textos('.titulo-del-paso')).toEqual(['Datos del cliente']);
+      expect(pantalla.control('Cliente').value).toBe('Marta');
+      expect(pantalla.raiz.querySelectorAll('.linea')).toHaveLength(1);
+    });
+
+    it('no se puede ir mientras se registra un pago', async () => {
+      await abrirCaja();
+      await pantalla.pulsar('Cobrar');
+      await pantalla.escribir('Valor recibido', '20000');
+      await pantalla.pulsar('Confirmar pago');
+      pantalla.solicitud('POST', '/api/pedidos/101/pagar');
+      expect(pantalla.boton('Historial').disabled).toBe(true);
+    });
+  });
+
   describe('en caja', () => {
     beforeEach(async () => {
       pantalla = await PantallaDePrueba.abrir('/caja');

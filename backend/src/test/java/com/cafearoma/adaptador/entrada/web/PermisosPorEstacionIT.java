@@ -65,6 +65,18 @@ class PermisosPorEstacionIT extends PruebaDeApi {
         }
     }
 
+    @Test
+    void lasDosEstacionesVenElMismoHistorial() {
+        JsonNode entregado = pedidoEn("ENTREGADO");
+        String historial = "/api/pedidos/historial?desde=2026-12-16&hasta=2026-12-16";
+
+        JsonNode deCaja = aceptada(enviar(cliente(Estacion.CAJA), "GET", historial, null), 200);
+        JsonNode deCocina = aceptada(enviar(cliente(Estacion.COCINA), "GET", historial, null), 200);
+
+        assertThat(deCaja.get("pedidos")).containsExactly(entregado);
+        assertThat(deCocina).isEqualTo(deCaja);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"{\"version\": 0, \"valorRecibido\": 20000}", "{}", "esto no es JSON"})
     void elPermisoSeCompruebaAntesQueElPedidoYLosDatos(String cuerpo) {

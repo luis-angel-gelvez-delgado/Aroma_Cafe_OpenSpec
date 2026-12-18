@@ -25,6 +25,25 @@ describe('ApiDePedidos', () => {
       '/api/pedidos?estado=PAGADO&estado=EN_PREPARACION',
       null,
     ],
+    [
+      'historial con todos los filtros',
+      () =>
+        api.historial(
+          { desde: '2026-12-01', hasta: '2026-12-17', estado: 'ENTREGADO', cliente: 'marta' },
+          2,
+        ),
+      'GET',
+      '/api/pedidos/historial?desde=2026-12-01&hasta=2026-12-17&estado=ENTREGADO&cliente=marta&pagina=2',
+      null,
+    ],
+    [
+      'historial sin estado ni cliente',
+      () =>
+        api.historial({ desde: '2026-12-17', hasta: '2026-12-17', estado: null, cliente: '' }, 1),
+      'GET',
+      '/api/pedidos/historial?desde=2026-12-17&hasta=2026-12-17&pagina=1',
+      null,
+    ],
     ['consultar', () => api.consultar(8), 'GET', '/api/pedidos/8', null],
     ['registrar', () => api.registrar(datos), 'POST', '/api/pedidos', datos],
     ['editar', () => api.editar(pedido, datos), 'PUT', '/api/pedidos/8', { version: 3, ...datos }],

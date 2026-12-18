@@ -20,12 +20,15 @@ describe('Rutas y sesión', () => {
   afterEach(() => pantalla.cerrar());
 
   describe('al abrir una ruta', () => {
-    it.each(['/', '/caja', '/cocina', '/login'])('%s sin sesión muestra /login', async (ruta) => {
-      pantalla = await PantallaDePrueba.abrir(ruta, null);
-      expect(pantalla.ruta).toBe('/login');
-      expect(pantalla.boton('Entrar')).toBeTruthy();
-      expect(avisoDeLogin()).toBe('');
-    });
+    it.each(['/', '/caja', '/cocina', '/historial', '/login'])(
+      '%s sin sesión muestra /login',
+      async (ruta) => {
+        pantalla = await PantallaDePrueba.abrir(ruta, null);
+        expect(pantalla.ruta).toBe('/login');
+        expect(pantalla.boton('Entrar')).toBeTruthy();
+        expect(avisoDeLogin()).toBe('');
+      },
+    );
 
     it.each(['/', '/login', '/caja', '/cocina'])(
       '%s con sesión de cocina abre /cocina',
@@ -48,7 +51,7 @@ describe('Rutas y sesión', () => {
       },
     );
 
-    it.each(['/', '/caja', '/cocina', '/login'])(
+    it.each(['/', '/caja', '/cocina', '/historial', '/login'])(
       '%s muestra /login con el aviso si no se puede comprobar la sesión',
       async (ruta) => {
         pantalla = await PantallaDePrueba.abrir('/estado');

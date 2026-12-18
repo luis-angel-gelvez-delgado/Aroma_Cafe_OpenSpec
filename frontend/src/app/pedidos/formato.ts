@@ -3,6 +3,15 @@ import { Pedido } from './tipos';
 const ENTERO = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 });
 // El formato sueco es AAAA-MM-DD, igual al de la API
 const FECHA_EN_COLOMBIA = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Bogota' });
+const FECHA_Y_HORA_EN_COLOMBIA = new Intl.DateTimeFormat('es-CO', {
+  timeZone: 'America/Bogota',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+  hour12: true,
+});
 
 /** 13000 → `$13.000` */
 export function pesos(valor: number): string {
@@ -18,9 +27,19 @@ export function leerPesos(texto: string): number | null {
   return Number(limpio.replaceAll('.', '')) || null;
 }
 
+/** El día actual en Colombia, como `2026-12-17`. */
+export function hoyEnColombia(): string {
+  return FECHA_EN_COLOMBIA.format(new Date());
+}
+
+/** Una hora de la API → `17/12/2026, 10:05 a. m.`, en Colombia. */
+export function fechaYHora(instante: string): string {
+  return FECHA_Y_HORA_EN_COLOMBIA.format(new Date(instante));
+}
+
 /** El número del pedido, seguido de su fecha si no es del día en Colombia. */
 export function numeroDelPedido({ numero, fecha }: Pick<Pedido, 'numero' | 'fecha'>): string {
-  if (fecha === FECHA_EN_COLOMBIA.format(new Date())) {
+  if (fecha === hoyEnColombia()) {
     return `${numero}`;
   }
   return `${numero} (${fecha.split('-').reverse().join('/')})`;

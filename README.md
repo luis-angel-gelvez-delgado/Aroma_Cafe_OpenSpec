@@ -89,6 +89,7 @@ La sesión viaja en una cookie. Toda solicitud que modifica datos, incluidos el 
 | `GET /api/catalogo` | Ambas | | Productos, con sus tamaños, adicionales y precios |
 | `POST /api/pedidos` | Caja | `cliente`, `modalidad`, `lineas` | Registra un pedido |
 | `GET /api/pedidos?estado=EN_ESPERA` | Ambas | | Lista los pedidos de uno o más estados activos, por orden de llegada |
+| `GET /api/pedidos/historial?desde=2026-12-01&hasta=2026-12-31` | Ambas | | Busca pedidos de cualquier estado, del más reciente al más antiguo, 20 por página |
 | `GET /api/pedidos/{id}` | Ambas | | Consulta un pedido |
 | `PUT /api/pedidos/{id}` | Caja | `version`, `cliente`, `modalidad`, `lineas` | Edita un pedido en espera |
 | `POST /api/pedidos/{id}/pagar` | Caja | `version`, `valorRecibido` | Registra el pago en efectivo y calcula el cambio |
@@ -96,6 +97,8 @@ La sesión viaja en una cookie. Toda solicitud que modifica datos, incluidos el 
 | `POST /api/pedidos/{id}/empezar` | Cocina | `version` | Empieza a preparar un pedido pagado |
 | `POST /api/pedidos/{id}/marcar-listo` | Cocina | `version` | Marca como listo un pedido en preparación |
 | `POST /api/pedidos/{id}/entregar` | Caja | `version` | Entrega un pedido listo |
+
+El historial exige `desde` y `hasta`, que se comparan con la fecha de registro en Colombia e incluyen los dos días. También acepta `estado`, `cliente` (parte del nombre, sin distinguir mayúsculas, tildes ni la ñ) y `pagina`, que empieza en 1. Por ejemplo, `GET /api/pedidos/historial?desde=2026-12-01&hasta=2026-12-31&estado=ENTREGADO&cliente=marta&pagina=1`. Responde `pedidos`, `pagina`, `totalDePaginas` y `totalDePedidos`.
 
 `version` es la que trae el pedido al consultarlo. Si el pedido cambió desde entonces, la API responde 409 y hay que consultarlo de nuevo. Sin una sesión responde 401, y 403 si la acción es de la otra estación o falta el token. Todos los errores incluyen un `codigo` estable y un `detail` en español.
 
@@ -138,18 +141,21 @@ npm ci
 npm start
 ```
 
-Abre http://localhost:4200, elige la estación y escribe su contraseña, la misma del `.env`. Cada estación entra directo a su pantalla y no puede abrir la de la otra:
+Abre http://localhost:4200, elige la estación y escribe su contraseña, la misma del `.env`. Cada estación entra directo a su pantalla y no puede abrir la de la otra. El historial se abre desde las dos:
 
 | Dirección | Pantalla |
 |---|---|
 | http://localhost:4200/login | Inicio de sesión. Con una sesión activa, lleva a la pantalla de la estación |
 | http://localhost:4200/caja | Caja: registrar, editar, cancelar, cobrar y entregar pedidos. Pensada para PC |
 | http://localhost:4200/cocina | Cocina: empezar los pedidos pagados y marcarlos como listos. Pensada para tablet |
+| http://localhost:4200/historial | Historial de pedidos, para las dos estaciones y solo de consulta. Se abre con los pedidos de hoy |
 | http://localhost:4200/estado | Muestra "Sistema disponible" si el backend y la base de datos responden. No necesita sesión |
 
 Todas las pestañas de un navegador comparten la sesión. Para probar las dos estaciones en un mismo PC, abre una en una ventana normal y la otra en una ventana privada.
 
-Caja y cocina se actualizan solas cada 4 segundos y avisan si pierden la conexión con el backend. Si la sesión termina, vuelven al inicio de sesión e indican por qué. "Cerrar sesión" pide confirmación solo si en caja hay un pedido nuevo a medio armar.
+Caja y cocina se actualizan solas cada 4 segundos y avisan si pierden la conexión con el backend. Si la sesión termina, vuelven al inicio de sesión e indican por qué. "Cerrar sesión" e "Historial" piden confirmación solo si en caja hay un pedido nuevo a medio armar.
+
+El historial permite filtrar por fechas, estado y cliente, y "Ver detalle" muestra los productos, los precios y el pago de cada pedido. No se actualiza solo: para ver los cambios recientes hay que pulsar "Buscar".
 
 Las solicitudes a `/api` se redirigen a http://localhost:8080. La aplicación se detiene con `Ctrl+C`.
 

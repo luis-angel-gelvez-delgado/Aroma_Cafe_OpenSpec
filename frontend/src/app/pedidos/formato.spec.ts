@@ -1,4 +1,4 @@
-import { leerPesos, numeroDelPedido, pesos } from './formato';
+import { fechaYHora, hoyEnColombia, leerPesos, numeroDelPedido, pesos } from './formato';
 import {
   TEXTO_DE_ADICIONAL,
   TEXTO_DE_CATEGORIA,
@@ -30,6 +30,30 @@ describe('formato', () => {
     'no admite "%s" como valor en pesos',
     (texto) => expect(leerPesos(texto)).toBeNull(),
   );
+});
+
+describe('fecha y hora', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    ['2026-12-17T15:05:00Z', '17/12/2026, 10:05 a. m.'],
+    ['2026-12-17T20:30:59.999Z', '17/12/2026, 3:30 p. m.'],
+    ['2026-12-18T04:30:00Z', '17/12/2026, 11:30 p. m.'],
+    ['2026-12-17T17:00:00Z', '17/12/2026, 12:00 p. m.'],
+    ['2026-01-05T05:00:00Z', '05/01/2026, 12:00 a. m.'],
+  ])('muestra %s en la hora de Colombia', (instante, esperada) => {
+    vi.stubEnv('TZ', 'Europe/Madrid');
+    // El navegador separa "a. m." con espacios que no permiten un salto de línea
+    expect(fechaYHora(instante).replace(/\s/g, ' ')).toBe(esperada);
+  });
+
+  it('hoy es el día de Colombia', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-18T03:00:00Z') });
+    expect(hoyEnColombia()).toBe('2026-12-17');
+  });
 });
 
 describe('número del pedido', () => {

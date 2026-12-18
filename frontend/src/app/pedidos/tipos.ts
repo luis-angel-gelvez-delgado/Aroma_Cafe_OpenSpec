@@ -48,6 +48,24 @@ export interface Pedido {
   pago: Pago | null;
 }
 
+export interface FiltrosDelHistorial {
+  /** Primer y último día en Colombia, como `2026-12-17`. */
+  desde: string;
+  hasta: string;
+  /** `null` si se buscan todos. */
+  estado: EstadoPedido | null;
+  /** Parte del nombre. Vacío si se buscan todos. */
+  cliente: string;
+}
+
+export interface PaginaDePedidos {
+  pedidos: Pedido[];
+  /** Empieza en 1. */
+  pagina: number;
+  totalDePaginas: number;
+  totalDePedidos: number;
+}
+
 export interface DatosDelPedido {
   cliente: string;
   modalidad: Modalidad;

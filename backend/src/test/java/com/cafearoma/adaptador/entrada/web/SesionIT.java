@@ -194,7 +194,8 @@ class SesionIT extends PruebaDeApi {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/api/catalogo", "/api/pedidos/1", EN_ESPERA})
+    @ValueSource(strings = {"/api/catalogo", "/api/pedidos/1", EN_ESPERA,
+        "/api/pedidos/historial?desde=2026-12-16&hasta=2026-12-16"})
     void lasConsultasExigenUnaSesion(String ruta) {
         ClienteDeApi cliente = clienteNuevo();
 

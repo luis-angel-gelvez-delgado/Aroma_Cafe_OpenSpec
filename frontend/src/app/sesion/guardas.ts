@@ -3,14 +3,14 @@ import { CanActivateFn, Router } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
 import { Estacion, PANTALLA_DE_ESTACION, SIN_CONEXION, Sesion } from './sesion';
 
-/** Deja pasar a la estación, lleva a la otra a su pantalla y, sin sesión, a `/login`. */
-export function soloPara(propia: Estacion): CanActivateFn {
+/** Deja pasar a las estaciones permitidas, lleva a la otra a su pantalla y, sin sesión, a `/login`. */
+export function soloPara(...permitidas: Estacion[]): CanActivateFn {
   return () => {
     const sesion = inject(Sesion);
     const router = inject(Router);
     return sesion.consultar().pipe(
       map((estacion) => {
-        if (estacion === propia) {
+        if (estacion && permitidas.includes(estacion)) {
           sesion.descartarAviso();
           return true;
         }

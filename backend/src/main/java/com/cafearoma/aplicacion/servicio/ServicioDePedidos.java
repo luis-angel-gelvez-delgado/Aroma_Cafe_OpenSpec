@@ -11,6 +11,8 @@ import com.cafearoma.dominio.Catalogo;
 import com.cafearoma.dominio.DatosDelPedido;
 import com.cafearoma.dominio.DatosInvalidosException;
 import com.cafearoma.dominio.EstadoPedido;
+import com.cafearoma.dominio.FiltroDelHistorial;
+import com.cafearoma.dominio.PaginaDePedidos;
 import com.cafearoma.dominio.Pedido;
 import com.cafearoma.dominio.PedidoNoEncontradoException;
 import java.time.Clock;
@@ -24,6 +26,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 class ServicioDePedidos
         implements RegistrarPedido, ConsultarPedidos, EditarPedido, PagarPedido, CambiarEstadoDelPedido {
+
+    private static final int PEDIDOS_POR_PAGINA = 20;
+    /** Impide que la posición del primer pedido supere el límite de un entero. */
+    private static final int PAGINA_MAXIMA = 1_000_000;
 
     private final RepositorioDePedidos repositorio;
     private final NumeradorDelDia numerador;
@@ -56,6 +62,15 @@ class ServicioDePedidos
                     + "EN_ESPERA, PAGADO, EN_PREPARACION o LISTO_PARA_RECOGER");
         }
         return repositorio.listarPorLlegada(Set.copyOf(estados));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PaginaDePedidos historial(FiltroDelHistorial filtro, int pagina) {
+        if (pagina < 1 || pagina > PAGINA_MAXIMA) {
+            throw new DatosInvalidosException("La página debe estar entre 1 y " + PAGINA_MAXIMA);
+        }
+        return repositorio.buscarEnElHistorial(filtro, pagina, PEDIDOS_POR_PAGINA);
     }
 
     @Override

@@ -4,6 +4,7 @@ import { Observable, Subscription, firstValueFrom } from 'rxjs';
 import { esFaltaDeSesion, problemaDeLaApi } from '../problema-de-la-api';
 import { ApiDePedidos } from './api-de-pedidos';
 import { numeroDelPedido } from './formato';
+import { Pantalla } from './pantalla';
 import { TEXTO_DE_ESTADO } from './textos';
 import { EstadoPedido, Pedido } from './tipos';
 
@@ -17,7 +18,11 @@ const ESTADOS_DE_LA_PANTALLA = new InjectionToken<readonly EstadoPedido[]>(
 
 /** Se usa en los `providers` de cada página, para que las consultas terminen al salir de ella. */
 export function proveerPedidosEnPantalla(...estados: EstadoPedido[]): Provider[] {
-  return [PedidosEnPantalla, { provide: ESTADOS_DE_LA_PANTALLA, useValue: estados }];
+  return [
+    PedidosEnPantalla,
+    { provide: Pantalla, useExisting: PedidosEnPantalla },
+    { provide: ESTADOS_DE_LA_PANTALLA, useValue: estados },
+  ];
 }
 
 export type ResultadoDeAccion =
@@ -32,7 +37,7 @@ export type ResultadoDeAccion =
 
 /** Pedidos de una pantalla de trabajo: los mantiene al día y envía las acciones de una en una. */
 @Injectable()
-export class PedidosEnPantalla {
+export class PedidosEnPantalla extends Pantalla {
   private readonly api = inject(ApiDePedidos);
   private readonly estados = inject(ESTADOS_DE_LA_PANTALLA);
   private readonly documento = inject(DOCUMENT);
@@ -62,6 +67,7 @@ export class PedidosEnPantalla {
   private cerrada = false;
 
   constructor() {
+    super();
     const alCambiarVisibilidad = () => {
       if (this.documento.visibilityState === 'visible') {
         this.consultar();
@@ -75,7 +81,6 @@ export class PedidosEnPantalla {
     this.consultar();
   }
 
-  /** Termina las consultas, incluida la que esté en curso. No se pueden reanudar. */
   detener(): void {
     this.cerrada = true;
     clearTimeout(this.proximaConsulta);

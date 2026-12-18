@@ -1,5 +1,5 @@
 import { Component, inject } from '@angular/core';
-import { PedidosEnPantalla } from './pedidos-en-pantalla';
+import { Pantalla } from './pantalla';
 
 /** Avisos de la pantalla. Quedan a la vista aunque se desplace la página. */
 @Component({
@@ -40,5 +40,5 @@ import { PedidosEnPantalla } from './pedidos-en-pantalla';
   `,
 })
 export class Avisos {
-  protected readonly pantalla = inject(PedidosEnPantalla);
+  protected readonly pantalla = inject(Pantalla);
 }

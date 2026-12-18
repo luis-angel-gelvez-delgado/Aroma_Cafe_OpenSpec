@@ -6,8 +6,11 @@ import com.cafearoma.aplicacion.puerto.entrada.EditarPedido;
 import com.cafearoma.aplicacion.puerto.entrada.PagarPedido;
 import com.cafearoma.aplicacion.puerto.entrada.RegistrarPedido;
 import com.cafearoma.dominio.EstadoPedido;
+import com.cafearoma.dominio.FiltroDelHistorial;
 import java.net.URI;
+import java.time.LocalDate;
 import java.util.List;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -50,6 +53,17 @@ class ControladorDePedidos {
     @GetMapping
     List<RespuestaDePedido> listar(@RequestParam("estado") List<EstadoPedido> estados) {
         return consultarPedidos.listarActivos(estados).stream().map(RespuestaDePedido::de).toList();
+    }
+
+    @GetMapping("/historial")
+    RespuestaDelHistorial historial(
+            @RequestParam @DateTimeFormat(pattern = "uuuu-MM-dd") LocalDate desde,
+            @RequestParam @DateTimeFormat(pattern = "uuuu-MM-dd") LocalDate hasta,
+            @RequestParam(required = false) EstadoPedido estado,
+            @RequestParam(required = false) String cliente,
+            @RequestParam(defaultValue = "1") int pagina) {
+        return RespuestaDelHistorial.de(
+                consultarPedidos.historial(new FiltroDelHistorial(desde, hasta, estado, cliente), pagina));
     }
 
     @GetMapping("/{id}")

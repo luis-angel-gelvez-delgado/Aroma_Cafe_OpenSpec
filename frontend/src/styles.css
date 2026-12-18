@@ -98,7 +98,8 @@ fieldset {
 }
 
 button,
-input {
+input,
+select {
   min-height: var(--alto-control);
   font: inherit;
   color: inherit;
@@ -140,7 +141,7 @@ button.peligro {
   font-weight: 600;
 }
 
-.campo input {
+.campo :is(input, select) {
   width: 100%;
   padding: var(--espacio-s);
   border: 1px solid #8d7b6b;

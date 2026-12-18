@@ -1,7 +1,15 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, timeout } from 'rxjs';
-import { DatosDelPedido, EstadoPedido, Pedido, PedidoConsultado, Producto } from './tipos';
+import {
+  DatosDelPedido,
+  EstadoPedido,
+  FiltrosDelHistorial,
+  PaginaDePedidos,
+  Pedido,
+  PedidoConsultado,
+  Producto,
+} from './tipos';
 
 const LIMITE_SIN_RESPUESTA = 10_000;
 
@@ -17,6 +25,17 @@ export class ApiDePedidos {
   listar(estados: readonly EstadoPedido[]): Observable<Pedido[]> {
     return this.http
       .get<Pedido[]>('/api/pedidos', { params: { estado: estados } })
+      .pipe(timeout(LIMITE_SIN_RESPUESTA));
+  }
+
+  historial(
+    { desde, hasta, estado, cliente }: FiltrosDelHistorial,
+    pagina: number,
+  ): Observable<PaginaDePedidos> {
+    return this.http
+      .get<PaginaDePedidos>('/api/pedidos/historial', {
+        params: { desde, hasta, ...(estado && { estado }), ...(cliente && { cliente }), pagina },
+      })
       .pipe(timeout(LIMITE_SIN_RESPUESTA));
   }
 

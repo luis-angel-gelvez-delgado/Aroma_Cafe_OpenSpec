@@ -17,6 +17,12 @@ export const routes: Routes = [
     title: 'Cocina | Café Aroma',
   },
   {
+    path: 'historial',
+    canActivate: [soloPara('CAJA', 'COCINA')],
+    loadComponent: () => import('./historial/pagina-historial').then((m) => m.PaginaHistorial),
+    title: 'Historial de pedidos | Café Aroma',
+  },
+  {
     path: 'login',
     canActivate: [soloSinSesion],
     // Sin carga diferida: hay que poder llegar aquí aunque el sistema no responda

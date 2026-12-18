@@ -2,13 +2,18 @@ package com.cafearoma.adaptador.salida.persistencia;
 
 import com.cafearoma.aplicacion.puerto.salida.RepositorioDePedidos;
 import com.cafearoma.dominio.EstadoPedido;
+import com.cafearoma.dominio.FiltroDelHistorial;
+import com.cafearoma.dominio.PaginaDePedidos;
 import com.cafearoma.dominio.Pedido;
 import com.cafearoma.dominio.PedidoModificadoException;
 import com.cafearoma.dominio.PedidoNoEncontradoException;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.dao.ConcurrencyFailureException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -47,5 +52,22 @@ class RepositorioDePedidosJpa implements RepositorioDePedidos {
     @Override
     public List<Pedido> listarPorLlegada(Set<EstadoPedido> estados) {
         return pedidos.listarPorLlegada(estados).stream().map(PedidoEntidad::aDominio).toList();
+    }
+
+    @Override
+    public PaginaDePedidos buscarEnElHistorial(FiltroDelHistorial filtro, int pagina, int tamano) {
+        Set<EstadoPedido> estados = filtro.estado() == null
+                ? EnumSet.allOf(EstadoPedido.class)
+                : EnumSet.of(filtro.estado());
+        // Spring Data cuenta las páginas desde 0
+        Page<PedidoEntidad> encontrados = pedidos.buscarEnElHistorial(filtro.desde(), filtro.hasta(), estados,
+                patronQueContiene(filtro.cliente()), PageRequest.of(pagina - 1, tamano));
+        return new PaginaDePedidos(encontrados.stream().map(PedidoEntidad::aDominio).toList(), pagina,
+                encontrados.getTotalPages(), encontrados.getTotalElements());
+    }
+
+    /** Los comodines de LIKE se buscan como texto. */
+    private static String patronQueContiene(String texto) {
+        return "%" + texto.replaceAll("[!%_]", "!$0") + "%";
     }
 }
