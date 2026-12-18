@@ -112,14 +112,14 @@ La pantalla SHALL mostrar los errores en español, con el mensaje de la API cuan
 - **THEN** el aviso sigue visible
 
 ### Requirement: Pedidos de otra fecha
-Todo pedido cuya fecha no sea la del día en Colombia SHALL mostrar su fecha junto al número, sin depender de la zona horaria del dispositivo.
+En las pantallas de caja y cocina, todo pedido cuya fecha no sea la del día en Colombia SHALL mostrar su fecha junto al número, sin depender de la zona horaria del dispositivo.
 
 #### Scenario: Pedido de un día anterior
 - **WHEN** el 17/12/2026 se muestra el pedido número 7 del 16/12/2026
 - **THEN** se ve el número 7 junto con la fecha 16/12/2026
 
 #### Scenario: Pedido del día
-- **WHEN** se muestra un pedido registrado hoy
+- **WHEN** caja o cocina muestra un pedido registrado hoy
 - **THEN** se ve solo su número
 
 #### Scenario: Dispositivo con otra zona horaria

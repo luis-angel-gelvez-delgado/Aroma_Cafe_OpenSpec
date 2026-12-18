@@ -128,6 +128,7 @@ La API SHALL permitir cada acción solo a la estación que le corresponde. Si la
 | Marcar listo | `POST /api/pedidos/{id}/marcar-listo` | No | Sí |
 | Ver el catálogo | `GET /api/catalogo` | Sí | Sí |
 | Ver pedidos y su detalle | `GET /api/pedidos`, `GET /api/pedidos/{id}` | Sí | Sí |
+| Ver el historial | `GET /api/pedidos/historial` | Sí | Sí |
 
 #### Scenario: El permiso se comprueba primero
 - **WHEN** cocina intenta cobrar un pedido que no existe, o con datos inválidos
