@@ -59,6 +59,25 @@ describe('Encabezado', () => {
       await pantalla.avanzar(60_000);
     });
 
+    it('un 401 posterior al cierre no avisa que la sesión terminó', async () => {
+      await pantalla.pulsar('Cerrar sesión');
+      const confirmacion = cierre();
+      await pantalla.avanzar(4_000);
+      const lista = pantalla.solicitudDeLista();
+      confirmacion.flush(null, { status: 204, statusText: 'No Content' });
+      await pantalla.avanzar();
+
+      // Cancelada, la respuesta 401 de la API ya no llega a la aplicación
+      if (!lista.cancelled) {
+        await pantalla.rechazar(lista, 401, 'SESION_REQUERIDA', 'Inicia sesión para continuar');
+      }
+      // Tampoco se envía otra mientras la guarda de /login espera respuesta
+      await pantalla.avanzar(8_000);
+      await pantalla.responder(pantalla.solicitud('GET', '/api/sesion'), { estacion: null });
+      expect(pantalla.ruta).toBe('/login');
+      expect(pantalla.texto()).not.toContain('Tu sesión terminó');
+    });
+
     it('un doble clic envía un solo cierre', async () => {
       const boton = pantalla.boton('Cerrar sesión');
       boton.click();

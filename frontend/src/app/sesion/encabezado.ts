@@ -82,6 +82,8 @@ export class Encabezado {
     this.pantalla.cerrarAviso();
     try {
       await firstValueFrom(this.sesion.cerrar());
+      // La pantalla sigue viva hasta llegar a /login: otra consulta recibiría 401 y avisaría sin motivo
+      this.pantalla.detener();
       await this.router.navigateByUrl('/login');
     } catch {
       this.pantalla.avisar('No se pudo cerrar la sesión, que sigue abierta. Inténtalo de nuevo.');

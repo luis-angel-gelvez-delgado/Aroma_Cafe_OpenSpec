@@ -69,12 +69,17 @@ export class PedidosEnPantalla {
     };
     this.documento.addEventListener('visibilitychange', alCambiarVisibilidad);
     inject(DestroyRef).onDestroy(() => {
-      this.cerrada = true;
       this.documento.removeEventListener('visibilitychange', alCambiarVisibilidad);
-      clearTimeout(this.proximaConsulta);
-      this.consulta?.unsubscribe();
+      this.detener();
     });
     this.consultar();
+  }
+
+  /** Termina las consultas, incluida la que esté en curso. No se pueden reanudar. */
+  detener(): void {
+    this.cerrada = true;
+    clearTimeout(this.proximaConsulta);
+    this.consulta?.unsubscribe();
   }
 
   /**
